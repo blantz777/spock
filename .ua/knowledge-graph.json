@@ -1,0 +1,2951 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "spock",
+    "languages": [
+      "batch",
+      "css",
+      "gradle",
+      "html",
+      "java",
+      "javascript",
+      "json",
+      "markdown",
+      "properties",
+      "shell",
+      "xml"
+    ],
+    "frameworks": [
+      "Spring Boot",
+      "Spring Web",
+      "JUnit",
+      "React",
+      "Vite",
+      "Vitest"
+    ],
+    "description": "Spock is an AI chat app for any OpenAI-compatible provider: a React 18 + Vite frontend served by a Spring Boot service (port 8083) that also exposes a config API (the cluster router's chat base URL) and a saved-conversation API backed by one JSON file per conversation.",
+    "analyzedAt": "2026-11-09T21:00:36.738022+00:00",
+    "gitCommitHash": ""
+  },
+  "nodes": [
+    {
+      "id": "file:frontend/src/App.jsx",
+      "type": "file",
+      "name": "App.jsx",
+      "filePath": "frontend/src/App.jsx",
+      "summary": "Root React class component for the Spock chat UI: manages conversations, settings, provider presets, model selection, streaming chat completions from the OpenAI-compatible router, prompt history, and remote conversation sync, and renders the sidebar, messages, composer and settings panel with inline styles.",
+      "tags": [
+        "component",
+        "entry-point",
+        "react",
+        "chat-ui",
+        "state-management",
+        "tested"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Uses a React class component with arrow-function class fields as bound event handlers and a large inline style object (S) instead of CSS modules."
+    },
+    {
+      "id": "file:frontend/src/main.jsx",
+      "type": "file",
+      "name": "main.jsx",
+      "filePath": "frontend/src/main.jsx",
+      "summary": "Vite browser entry point that imports global styles and mounts the App component into the #root element with React 18 createRoot.",
+      "tags": [
+        "entry-point",
+        "react",
+        "bootstrap"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:frontend/src/storage.js",
+      "type": "file",
+      "name": "storage.js",
+      "filePath": "frontend/src/storage.js",
+      "summary": "Best-effort localStorage helpers and the app's storage key constants; reads and writes swallow malformed JSON, blocked accessors and quota errors.",
+      "tags": [
+        "utility",
+        "persistence",
+        "local-storage",
+        "error-handling",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:frontend/test/storage.test.js",
+      "type": "file",
+      "name": "storage.test.js",
+      "filePath": "frontend/test/storage.test.js",
+      "summary": "Vitest suite for storage.js covering JSON/string round-trips, null on missing or malformed keys, and swallowing of throwing storage accessors.",
+      "tags": [
+        "test",
+        "vitest",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:frontend/src/App.jsx:App",
+      "type": "class",
+      "name": "App",
+      "filePath": "frontend/src/App.jsx",
+      "lineRange": [
+        207,
+        1992
+      ],
+      "summary": "Default-exported React component holding all chat app state and behavior: conversation CRUD with server sync, SSE streaming of completions with abort/regenerate/edit, model listing, settings persistence, and all UI render sections.",
+      "tags": [
+        "component",
+        "react",
+        "chat-ui",
+        "state-management"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:frontend/src/App.jsx:loadConversationsRemote",
+      "type": "function",
+      "name": "loadConversationsRemote",
+      "filePath": "frontend/src/App.jsx",
+      "lineRange": [
+        355,
+        385
+      ],
+      "summary": "Fetches saved conversations from the Spock /api/conversations endpoint and merges them with locally stored ones.",
+      "tags": [
+        "api-client",
+        "sync",
+        "persistence"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:frontend/src/App.jsx:send",
+      "type": "function",
+      "name": "send",
+      "filePath": "frontend/src/App.jsx",
+      "lineRange": [
+        612,
+        653
+      ],
+      "summary": "Validates the composer draft (text and images), records it in prompt history, appends user and assistant placeholder messages and starts streaming.",
+      "tags": [
+        "event-handler",
+        "chat"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:frontend/src/App.jsx:stream",
+      "type": "function",
+      "name": "stream",
+      "filePath": "frontend/src/App.jsx",
+      "lineRange": [
+        654,
+        708
+      ],
+      "summary": "Issues the chat completion request to the configured provider, reads the SSE stream appending deltas to the last message, and handles errors and aborts.",
+      "tags": [
+        "streaming",
+        "sse",
+        "api-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:frontend/src/App.jsx:renderSidebar",
+      "type": "function",
+      "name": "renderSidebar",
+      "filePath": "frontend/src/App.jsx",
+      "lineRange": [
+        866,
+        1079
+      ],
+      "summary": "Renders the conversation sidebar with new-chat button, conversation list, rename/delete controls and collapse behavior.",
+      "tags": [
+        "component",
+        "render",
+        "navigation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:frontend/src/storage.js:readJson",
+      "type": "function",
+      "name": "readJson",
+      "filePath": "frontend/src/storage.js",
+      "lineRange": [
+        13,
+        19
+      ],
+      "summary": "Returns the parsed JSON stored under a key, or null when missing, malformed or unreadable.",
+      "tags": [
+        "utility",
+        "local-storage",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/src/storage.js:readString",
+      "type": "function",
+      "name": "readString",
+      "filePath": "frontend/src/storage.js",
+      "lineRange": [
+        22,
+        28
+      ],
+      "summary": "Returns the raw string stored under a key, or null when missing or storage is blocked.",
+      "tags": [
+        "utility",
+        "local-storage",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/src/storage.js:writeJson",
+      "type": "function",
+      "name": "writeJson",
+      "filePath": "frontend/src/storage.js",
+      "lineRange": [
+        31,
+        33
+      ],
+      "summary": "Serializes a value to JSON and stores it via writeString; failures are non-fatal.",
+      "tags": [
+        "utility",
+        "local-storage",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/src/storage.js:writeString",
+      "type": "function",
+      "name": "writeString",
+      "filePath": "frontend/src/storage.js",
+      "lineRange": [
+        36,
+        42
+      ],
+      "summary": "Stores a raw string in localStorage, silently ignoring quota or access errors.",
+      "tags": [
+        "utility",
+        "local-storage",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:frontend/src/providers.js",
+      "type": "file",
+      "name": "providers.js",
+      "filePath": "frontend/src/providers.js",
+      "summary": "Defines OpenAI-compatible provider presets (OpenAI, Groq, Cluster router, Custom), default settings, prompt suggestions, and formatting helpers for reply duration and token usage.",
+      "tags": [
+        "config",
+        "utility",
+        "data-model",
+        "formatting",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:frontend/test/App.test.jsx",
+      "type": "file",
+      "name": "App.test.jsx",
+      "filePath": "frontend/test/App.test.jsx",
+      "summary": "Vitest + Testing Library integration suite for the Spock App component, covering startup config loading, conversation sync, sidebar, streaming replies, composer keys, images, message actions, settings and the model menu.",
+      "tags": [
+        "test",
+        "integration-test",
+        "component",
+        "streaming"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Drives the full React app against a stubbed global fetch, using fake SSE streams to exercise streaming and abort paths."
+    },
+    {
+      "id": "file:frontend/test/helpers.js",
+      "type": "file",
+      "name": "helpers.js",
+      "filePath": "frontend/test/helpers.js",
+      "summary": "Shared test helpers that fake fetch Responses (JSON, SSE streams, test-controlled streams, abort-aware hangs), install a routed fetch mock, and flush pending promises inside act().",
+      "tags": [
+        "test",
+        "utility",
+        "mock",
+        "streaming"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:frontend/test/providers.test.js",
+      "type": "file",
+      "name": "providers.test.js",
+      "filePath": "frontend/test/providers.test.js",
+      "summary": "Unit tests for providers.js formatting helpers and presetBaseUrl's cluster-URL override behavior.",
+      "tags": [
+        "test",
+        "unit-test",
+        "formatting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/src/providers.js:presetBaseUrl",
+      "type": "function",
+      "name": "presetBaseUrl",
+      "filePath": "frontend/src/providers.js",
+      "lineRange": [
+        41,
+        43
+      ],
+      "summary": "Returns a preset's base URL, substituting the cluster router URL from /api/config for the Cluster and Custom presets when known.",
+      "tags": [
+        "utility",
+        "config",
+        "provider"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/src/providers.js:formatDuration",
+      "type": "function",
+      "name": "formatDuration",
+      "filePath": "frontend/src/providers.js",
+      "lineRange": [
+        59,
+        62
+      ],
+      "summary": "Formats a reply duration in seconds, with one decimal under 10s and rounded otherwise.",
+      "tags": [
+        "utility",
+        "formatting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/src/providers.js:formatUsage",
+      "type": "function",
+      "name": "formatUsage",
+      "filePath": "frontend/src/providers.js",
+      "lineRange": [
+        64,
+        70
+      ],
+      "summary": "Formats an OpenAI usage object as 'in \u00b7 out \u00b7 total' token counts, deriving the total when absent.",
+      "tags": [
+        "utility",
+        "formatting",
+        "tokens"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:jsonRes",
+      "type": "function",
+      "name": "jsonRes",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        5,
+        14
+      ],
+      "summary": "Builds a fake fetch Response with a JSON body and configurable ok/status.",
+      "tags": [
+        "test",
+        "mock",
+        "factory"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:sseRes",
+      "type": "function",
+      "name": "sseRes",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        17,
+        30
+      ],
+      "summary": "Builds a fake streaming Response whose body reader yields given SSE text chunks.",
+      "tags": [
+        "test",
+        "mock",
+        "streaming"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:delta",
+      "type": "function",
+      "name": "delta",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        33,
+        34
+      ],
+      "summary": "Produces SSE text for one streamed chat-completion content delta.",
+      "tags": [
+        "test",
+        "mock",
+        "streaming"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:hangUntilAborted",
+      "type": "function",
+      "name": "hangUntilAborted",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        37,
+        44
+      ],
+      "summary": "Fake fetch that never resolves until its AbortSignal fires, then rejects with an AbortError.",
+      "tags": [
+        "test",
+        "mock",
+        "abort"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:installFetch",
+      "type": "function",
+      "name": "installFetch",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        50,
+        61
+      ],
+      "summary": "Stubs global fetch with a vi.fn routing 'METHOD url' handlers, with defaults for /api/config and /api/conversations.",
+      "tags": [
+        "test",
+        "mock",
+        "fetch"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:flush",
+      "type": "function",
+      "name": "flush",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        64,
+        68
+      ],
+      "summary": "Runs pending promises and zero-delay timers inside act() a number of times.",
+      "tags": [
+        "test",
+        "utility",
+        "async"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:callsTo",
+      "type": "function",
+      "name": "callsTo",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        71,
+        72
+      ],
+      "summary": "Filters a fetch mock's calls by HTTP method and URL.",
+      "tags": [
+        "test",
+        "utility",
+        "assertion"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:frontend/test/helpers.js:controlledSse",
+      "type": "function",
+      "name": "controlledSse",
+      "filePath": "frontend/test/helpers.js",
+      "lineRange": [
+        78,
+        103
+      ],
+      "summary": "Creates a test-driven streaming Response with push() and end() controls for delivering SSE chunks on demand.",
+      "tags": [
+        "test",
+        "mock",
+        "streaming"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:build.gradle",
+      "type": "config",
+      "name": "build.gradle",
+      "filePath": "build.gradle",
+      "summary": "Gradle build for the Spock Spring Boot 3.5 service: applies the shared lantz.app-conventions plugin, pins Logback to 1.5.34, and wires npm install/test/build tasks so the React frontend is bundled into the boot jar and its tests run under check.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "gradle",
+        "frontend-build",
+        "spring-boot"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Adds the npm output directory as an extra resources srcDir and hooks processResources/check onto Exec tasks; -PskipFrontend builds an API-only jar."
+    },
+    {
+      "id": "config:settings.gradle",
+      "type": "config",
+      "name": "settings.gradle",
+      "filePath": "settings.gradle",
+      "summary": "Gradle settings naming the root project 'spock' and including the sibling ../build-logic build that provides the lantz.app-conventions plugin.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "gradle"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:deploy.sh",
+      "type": "file",
+      "name": "deploy.sh",
+      "filePath": "deploy.sh",
+      "summary": "Deployment script that runs the cluster-build checks for Spock (skippable via SKIP_CHECKS=1), builds the boot jar through the composite build, copies the jar and run.sh to ~/spock, and restarts the launchd service.",
+      "tags": [
+        "deployment",
+        "script",
+        "build-system",
+        "entry-point"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:restart.sh",
+      "type": "file",
+      "name": "restart.sh",
+      "filePath": "restart.sh",
+      "summary": "Restarts the com.lantz.spock launchd daemon via the shared cluster-build restart-service.sh helper and waits for the :8083 actuator health endpoint.",
+      "tags": [
+        "deployment",
+        "script",
+        "operations",
+        "launchd"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:run.sh",
+      "type": "file",
+      "name": "run.sh",
+      "filePath": "run.sh",
+      "summary": "Foreground launcher (supervised by launchd) that locates the spock jar next to the script or in build/libs, rotates logs/spock.log, and execs java -jar with output redirected to the log.",
+      "tags": [
+        "entry-point",
+        "script",
+        "launcher",
+        "logging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:gradlew.bat",
+      "type": "file",
+      "name": "gradlew.bat",
+      "filePath": "gradlew.bat",
+      "summary": "Standard Gradle wrapper startup script for Windows that locates a Java runtime (JAVA_HOME or PATH) and launches the Gradle wrapper jar.",
+      "tags": [
+        "build-system",
+        "script",
+        "gradle-wrapper",
+        "boilerplate"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Batch file using :LABEL targets (findJavaFromJavaHome, execute, fail, mainEnd) with goto-based control flow; auto-generated by Gradle."
+    },
+    {
+      "id": "document:frontend/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "frontend/README.md",
+      "summary": "Frontend guide for the Spock React 18 + Vite chat app covering setup, provider configuration, prompt history, CORS, project layout, App props, and how SSE streaming to OpenAI-compatible providers works.",
+      "tags": [
+        "documentation",
+        "entry-point",
+        "overview",
+        "frontend"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:frontend/index.html",
+      "type": "file",
+      "name": "index.html",
+      "filePath": "frontend/index.html",
+      "summary": "Vite entry HTML document that loads Google Fonts and the favicon, provides the #root mount point, and bootstraps the React app via src/main.jsx.",
+      "tags": [
+        "entry-point",
+        "markup",
+        "html",
+        "frontend"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:frontend/package.json",
+      "type": "config",
+      "name": "package.json",
+      "filePath": "frontend/package.json",
+      "summary": "npm manifest for the Spock frontend defining Vite dev/build/preview scripts, a Vitest coverage test script, and dependencies on React 18, marked, highlight.js, and DOMPurify.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "dependencies",
+        "frontend"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:deploy/com.lantz.spock.plist",
+      "type": "config",
+      "name": "com.lantz.spock.plist",
+      "summary": "launchd system-daemon definition that runs Spock (port 8083) on defiant as user brian via ~/spock/run.sh, restarting on abnormal exit with a 30s throttle.",
+      "tags": [
+        "configuration",
+        "deployment",
+        "launchd",
+        "infrastructure"
+      ],
+      "complexity": "simple",
+      "filePath": "deploy/com.lantz.spock.plist",
+      "languageNotes": "KeepAlive with SuccessfulExit=false restarts only on crashes, not clean shutdowns."
+    },
+    {
+      "id": "config:src/main/resources/application.properties",
+      "type": "config",
+      "name": "application.properties",
+      "summary": "Spring Boot settings for Spock: port 8083, optional import of the shared cluster.properties, default router URL, conversations directory, and health-only actuator exposure.",
+      "tags": [
+        "configuration",
+        "spring-boot",
+        "cluster",
+        "properties"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/resources/application.properties"
+    },
+    {
+      "id": "file:frontend/src/chatApi.js",
+      "type": "file",
+      "name": "chatApi.js",
+      "summary": "Pure helper module for the chat UI's OpenAI-compatible API traffic: builds chat/model requests, parses SSE streaming deltas, and converts and merges conversations between local and server-saved forms.",
+      "tags": [
+        "service",
+        "api-client",
+        "streaming",
+        "utility",
+        "serialization",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "filePath": "frontend/src/chatApi.js"
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:trimBaseUrl",
+      "type": "function",
+      "name": "trimBaseUrl",
+      "summary": "Strips trailing slashes from a provider base URL.",
+      "tags": [
+        "utility",
+        "url"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        5,
+        7
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:withAuth",
+      "type": "function",
+      "name": "withAuth",
+      "summary": "Adds a Bearer Authorization header when an API key is set.",
+      "tags": [
+        "utility",
+        "auth"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        10,
+        12
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:buildMessages",
+      "type": "function",
+      "name": "buildMessages",
+      "summary": "Builds the OpenAI messages array from a system prompt and conversation history, inlining image attachments as multimodal content parts.",
+      "tags": [
+        "serialization",
+        "chat",
+        "multimodal"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        19,
+        36
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:chatRequest",
+      "type": "function",
+      "name": "chatRequest",
+      "summary": "Builds the fetch URL and options for a streaming /chat/completions request.",
+      "tags": [
+        "api-client",
+        "http",
+        "factory"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        39,
+        55
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:modelsRequest",
+      "type": "function",
+      "name": "modelsRequest",
+      "summary": "Builds the fetch request for the provider's /models listing.",
+      "tags": [
+        "api-client",
+        "http"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        58,
+        60
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:parseModelList",
+      "type": "function",
+      "name": "parseModelList",
+      "summary": "Extracts model ids from an OpenAI /models response.",
+      "tags": [
+        "parsing",
+        "api-client"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        63,
+        68
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:httpErrorMessage",
+      "type": "function",
+      "name": "httpErrorMessage",
+      "summary": "Formats an HTTP error status and body into a user-facing message.",
+      "tags": [
+        "error-handling",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        71,
+        73
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:chunkDelta",
+      "type": "function",
+      "name": "chunkDelta",
+      "summary": "Extracts the content delta from a streaming chat completion chunk.",
+      "tags": [
+        "streaming",
+        "parsing"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        76,
+        78
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:completionText",
+      "type": "function",
+      "name": "completionText",
+      "summary": "Extracts the full text from a non-streaming chat completion response.",
+      "tags": [
+        "parsing",
+        "api-client"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        81,
+        83
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:takeSseEvents",
+      "type": "function",
+      "name": "takeSseEvents",
+      "summary": "Splits a buffered SSE text stream into complete data events and the leftover partial buffer.",
+      "tags": [
+        "streaming",
+        "sse",
+        "parsing"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        90,
+        107
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:readSseStream",
+      "type": "function",
+      "name": "readSseStream",
+      "summary": "Reads a fetch response body stream, decoding SSE events and invoking a callback per content delta.",
+      "tags": [
+        "streaming",
+        "sse",
+        "async"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        110,
+        126
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:toPersistableMessages",
+      "type": "function",
+      "name": "toPersistableMessages",
+      "summary": "Projects UI messages down to the fields saved on the server.",
+      "tags": [
+        "serialization",
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        132,
+        134
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:fromRemoteConversations",
+      "type": "function",
+      "name": "fromRemoteConversations",
+      "summary": "Converts server-saved conversation records into the UI's conversation shape.",
+      "tags": [
+        "serialization",
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        137,
+        145
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:mergeConversations",
+      "type": "function",
+      "name": "mergeConversations",
+      "summary": "Merges local and remote conversation lists, preferring the most recently updated copy per id.",
+      "tags": [
+        "persistence",
+        "sync",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        152,
+        159
+      ]
+    },
+    {
+      "id": "function:frontend/src/chatApi.js:conversationPath",
+      "type": "function",
+      "name": "conversationPath",
+      "summary": "Builds the /api/conversations URL for a conversation id.",
+      "tags": [
+        "url",
+        "api-client"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/chatApi.js",
+      "lineRange": [
+        162,
+        164
+      ]
+    },
+    {
+      "id": "file:frontend/src/markdown.js",
+      "type": "file",
+      "name": "markdown.js",
+      "summary": "Renders assistant markdown to sanitized HTML using marked (GFM, line breaks) and DOMPurify.",
+      "tags": [
+        "utility",
+        "markdown",
+        "security",
+        "rendering",
+        "tested"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/markdown.js"
+    },
+    {
+      "id": "function:frontend/src/markdown.js:markdownToHtml",
+      "type": "function",
+      "name": "markdownToHtml",
+      "summary": "Parses markdown with marked and sanitizes the resulting HTML with DOMPurify.",
+      "tags": [
+        "markdown",
+        "sanitization",
+        "rendering"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/markdown.js",
+      "lineRange": [
+        7,
+        9
+      ]
+    },
+    {
+      "id": "file:frontend/src/promptHistory.js",
+      "type": "file",
+      "name": "promptHistory.js",
+      "summary": "Shell-style prompt history helpers: bounded, deduplicated storage of past prompts and up/down arrow navigation through them.",
+      "tags": [
+        "utility",
+        "state",
+        "history",
+        "ui-logic",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "filePath": "frontend/src/promptHistory.js"
+    },
+    {
+      "id": "function:frontend/src/promptHistory.js:sanitizeHistory",
+      "type": "function",
+      "name": "sanitizeHistory",
+      "summary": "Coerces a stored value into a clean array of string prompts.",
+      "tags": [
+        "validation",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/promptHistory.js",
+      "lineRange": [
+        6,
+        8
+      ]
+    },
+    {
+      "id": "function:frontend/src/promptHistory.js:historyEntries",
+      "type": "function",
+      "name": "historyEntries",
+      "summary": "Returns the prompt history list, newest first, for navigation.",
+      "tags": [
+        "history",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/promptHistory.js",
+      "lineRange": [
+        15,
+        21
+      ]
+    },
+    {
+      "id": "function:frontend/src/promptHistory.js:appendPrompt",
+      "type": "function",
+      "name": "appendPrompt",
+      "summary": "Appends a prompt to history, removing duplicates and capping at PROMPT_HISTORY_LIMIT.",
+      "tags": [
+        "history",
+        "state"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/promptHistory.js",
+      "lineRange": [
+        27,
+        30
+      ]
+    },
+    {
+      "id": "function:frontend/src/promptHistory.js:historyStep",
+      "type": "function",
+      "name": "historyStep",
+      "summary": "Computes the next history index and textarea text for an up/down arrow key press, preserving the in-progress draft.",
+      "tags": [
+        "history",
+        "keyboard",
+        "ui-logic"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/src/promptHistory.js",
+      "lineRange": [
+        45,
+        57
+      ]
+    },
+    {
+      "id": "file:frontend/src/styles.css",
+      "type": "file",
+      "name": "styles.css",
+      "summary": "Global stylesheet for the Spock chat UI: rendered-markdown typography, highlight.js dark theme import, custom scrollbars, fade/pulse animations, and hover/focus states.",
+      "tags": [
+        "styling",
+        "css",
+        "markdown",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "filePath": "frontend/src/styles.css"
+    },
+    {
+      "id": "file:frontend/test/chatApi.test.js",
+      "type": "file",
+      "name": "chatApi.test.js",
+      "summary": "Vitest suite for chatApi.js covering request building, auth headers, multimodal messages, SSE parsing and streaming, error messages, and conversation merging.",
+      "tags": [
+        "test",
+        "vitest",
+        "frontend"
+      ],
+      "complexity": "complex",
+      "filePath": "frontend/test/chatApi.test.js"
+    },
+    {
+      "id": "file:frontend/test/markdown.test.js",
+      "type": "file",
+      "name": "markdown.test.js",
+      "summary": "Vitest tests confirming markdownToHtml renders markdown and strips unsafe HTML.",
+      "tags": [
+        "test",
+        "vitest",
+        "frontend"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/test/markdown.test.js"
+    },
+    {
+      "id": "file:frontend/test/promptHistory.test.js",
+      "type": "file",
+      "name": "promptHistory.test.js",
+      "summary": "Vitest tests for prompt history sanitizing, deduplicated appending with a limit, and arrow-key navigation including draft restoration.",
+      "tags": [
+        "test",
+        "vitest",
+        "frontend"
+      ],
+      "complexity": "moderate",
+      "filePath": "frontend/test/promptHistory.test.js"
+    },
+    {
+      "id": "file:frontend/test/setup.js",
+      "type": "file",
+      "name": "setup.js",
+      "summary": "Vitest setup file that installs an in-memory localStorage implementation for jsdom tests.",
+      "tags": [
+        "test",
+        "setup",
+        "mock",
+        "frontend"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/test/setup.js"
+    },
+    {
+      "id": "class:frontend/test/setup.js:MemoryStorage",
+      "type": "class",
+      "name": "MemoryStorage",
+      "summary": "In-memory Storage implementation (getItem/setItem/removeItem/clear/key/length) used to stub localStorage in tests.",
+      "tags": [
+        "mock",
+        "test",
+        "storage"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/test/setup.js",
+      "lineRange": [
+        7,
+        27
+      ]
+    },
+    {
+      "id": "file:frontend/vite.config.js",
+      "type": "file",
+      "name": "vite.config.js",
+      "summary": "Vite build and Vitest configuration: React plugin, dev proxy of /api to the Spock service, output into build/frontend/static for the Spring Boot jar, and a 95% coverage gate.",
+      "tags": [
+        "config",
+        "build-system",
+        "vite",
+        "test"
+      ],
+      "complexity": "simple",
+      "filePath": "frontend/vite.config.js"
+    },
+    {
+      "id": "file:gradlew",
+      "type": "file",
+      "name": "gradlew",
+      "summary": "Standard Gradle wrapper POSIX start-up script that locates Java and launches the pinned Gradle distribution for building Spock.",
+      "tags": [
+        "build-system",
+        "script",
+        "gradle",
+        "entry-point"
+      ],
+      "complexity": "complex",
+      "filePath": "gradlew",
+      "languageNotes": "Generated by Gradle; uses POSIX sh with careful argument quoting via xargs/eval."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/spock/ConfigController.java",
+      "type": "file",
+      "name": "ConfigController.java",
+      "summary": "REST controller serving GET /api/config, telling the React app the cluster router URL and its OpenAI-compatible /v1 chat base URL.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "config",
+        "spring-boot",
+        "tested"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/ConfigController.java"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/spock/ConfigController.java:ConfigController",
+      "type": "class",
+      "name": "ConfigController",
+      "summary": "Spring @RestController that normalizes cluster.router.url and returns routerUrl and chatBaseUrl to the frontend.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "config"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/ConfigController.java",
+      "lineRange": [
+        12,
+        35
+      ]
+    },
+    {
+      "id": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "type": "file",
+      "name": "SpockApplication.java",
+      "summary": "Spring Boot entry point for the Spock chat web application service.",
+      "tags": [
+        "entry-point",
+        "spring-boot",
+        "bootstrap",
+        "tested"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/SpockApplication.java"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/spock/SpockApplication.java:SpockApplication",
+      "type": "class",
+      "name": "SpockApplication",
+      "summary": "@SpringBootApplication class whose main method boots the Spock service.",
+      "tags": [
+        "entry-point",
+        "spring-boot"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/SpockApplication.java",
+      "lineRange": [
+        11,
+        25
+      ]
+    },
+    {
+      "id": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "type": "file",
+      "name": "ConversationController.java",
+      "summary": "REST controller for /api/conversations: lists, saves, renames, and deletes saved chat conversations via ConversationStore.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "rest",
+        "persistence",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationController.java"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/spock/conversations/ConversationController.java:ConversationController",
+      "type": "class",
+      "name": "ConversationController",
+      "summary": "Spring @RestController exposing CRUD endpoints for conversations, validating ids and returning 404 on missing records.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "rest"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "lineRange": [
+        32,
+        126
+      ]
+    },
+    {
+      "id": "function:src/main/java/com/lantz/spock/conversations/ConversationController.java:rename",
+      "type": "function",
+      "name": "rename",
+      "summary": "Handles a title rename for a conversation, returning 404 when it does not exist.",
+      "tags": [
+        "api-handler",
+        "rest"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "lineRange": [
+        82,
+        93
+      ]
+    },
+    {
+      "id": "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "type": "file",
+      "name": "ConversationMessage.java",
+      "summary": "Java record for one saved chat message (role, content, optional images), defaulting null images to an empty list.",
+      "tags": [
+        "data-model",
+        "record",
+        "serialization",
+        "tested"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationMessage.java"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/spock/conversations/ConversationMessage.java:ConversationMessage",
+      "type": "class",
+      "name": "ConversationMessage",
+      "summary": "Immutable record of a conversation message with role, content and inline images.",
+      "tags": [
+        "data-model",
+        "record"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "lineRange": [
+        16,
+        25
+      ]
+    },
+    {
+      "id": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "type": "file",
+      "name": "ConversationRecord.java",
+      "summary": "Java record for a saved conversation (id, title, timestamps, messages) with defensive copying of the message list.",
+      "tags": [
+        "data-model",
+        "record",
+        "serialization",
+        "tested"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationRecord.java"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/spock/conversations/ConversationRecord.java:ConversationRecord",
+      "type": "class",
+      "name": "ConversationRecord",
+      "summary": "Immutable saved-conversation record holding metadata and a copied message list.",
+      "tags": [
+        "data-model",
+        "record"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "lineRange": [
+        16,
+        26
+      ]
+    },
+    {
+      "id": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "type": "file",
+      "name": "ConversationStore.java",
+      "summary": "JSON-file-backed conversation store writing one {id}.json per conversation under conversations.dir, with synchronized list/save/rename/delete operations.",
+      "tags": [
+        "service",
+        "persistence",
+        "file-storage",
+        "repository",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationStore.java"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/spock/conversations/ConversationStore.java:ConversationStore",
+      "type": "class",
+      "name": "ConversationStore",
+      "summary": "Spring @Component persisting ConversationRecords as individual JSON files via Jackson, sorting listings by update time and skipping unreadable files.",
+      "tags": [
+        "persistence",
+        "service",
+        "repository"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "lineRange": [
+        30,
+        163
+      ]
+    },
+    {
+      "id": "function:src/main/java/com/lantz/spock/conversations/ConversationStore.java:list",
+      "type": "function",
+      "name": "list",
+      "summary": "Reads all conversation JSON files, skipping unreadable ones, and returns them newest first.",
+      "tags": [
+        "persistence",
+        "io"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "lineRange": [
+        59,
+        81
+      ]
+    },
+    {
+      "id": "function:src/main/java/com/lantz/spock/conversations/ConversationStore.java:rename",
+      "type": "function",
+      "name": "rename",
+      "summary": "Rewrites only one conversation's title and update time, returning empty when the id is unknown.",
+      "tags": [
+        "persistence",
+        "io"
+      ],
+      "complexity": "simple",
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "lineRange": [
+        112,
+        128
+      ]
+    },
+    {
+      "id": "file:src/test/java/com/lantz/spock/ConfigControllerTest.java",
+      "type": "file",
+      "name": "ConfigControllerTest.java",
+      "summary": "Unit test verifying ConfigController returns the router URL and its /v1 OpenAI base URL.",
+      "tags": [
+        "test",
+        "junit",
+        "spring-boot"
+      ],
+      "complexity": "simple",
+      "filePath": "src/test/java/com/lantz/spock/ConfigControllerTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/spock/SpockApplicationTest.java",
+      "type": "file",
+      "name": "SpockApplicationTest.java",
+      "summary": "Spring Boot integration test that starts the app and checks /api/config, /api/conversations and the health endpoint are served.",
+      "tags": [
+        "test",
+        "junit",
+        "spring-boot"
+      ],
+      "complexity": "simple",
+      "filePath": "src/test/java/com/lantz/spock/SpockApplicationTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
+      "type": "file",
+      "name": "ConversationControllerTest.java",
+      "summary": "Unit tests for ConversationController's list, save, rename and delete endpoints, including invalid ids and not-found handling.",
+      "tags": [
+        "test",
+        "junit",
+        "spring-boot"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+      "type": "file",
+      "name": "ConversationRecordTest.java",
+      "summary": "Tests for ConversationRecord and ConversationMessage null-defaulting and defensive copying.",
+      "tags": [
+        "test",
+        "junit",
+        "spring-boot"
+      ],
+      "complexity": "simple",
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
+      "type": "file",
+      "name": "ConversationStoreTest.java",
+      "summary": "Extensive tests for ConversationStore file persistence: save/list ordering, rename, delete, invalid ids, unreadable files, and IO failures.",
+      "tags": [
+        "test",
+        "junit",
+        "spring-boot"
+      ],
+      "complexity": "complex",
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java"
+    },
+    {
+      "id": "class:src/test/java/com/lantz/spock/SpockApplicationTest.java:SpockApplicationTest",
+      "type": "class",
+      "name": "SpockApplicationTest",
+      "summary": "Boots the full Spock context on a random port with a temp conversations dir and hits its HTTP endpoints.",
+      "tags": [
+        "test",
+        "junit"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/test/java/com/lantz/spock/SpockApplicationTest.java",
+      "lineRange": [
+        13,
+        33
+      ]
+    },
+    {
+      "id": "class:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java:ConversationControllerTest",
+      "type": "class",
+      "name": "ConversationControllerTest",
+      "summary": "JUnit test class exercising ConversationController against a temp-dir ConversationStore.",
+      "tags": [
+        "test",
+        "junit"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
+      "lineRange": [
+        18,
+        151
+      ]
+    },
+    {
+      "id": "class:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java:ConversationRecordTest",
+      "type": "class",
+      "name": "ConversationRecordTest",
+      "summary": "JUnit test class for conversation record/message defaults and copying.",
+      "tags": [
+        "test",
+        "junit"
+      ],
+      "complexity": "moderate",
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+      "lineRange": [
+        12,
+        38
+      ]
+    },
+    {
+      "id": "class:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java:ConversationStoreTest",
+      "type": "class",
+      "name": "ConversationStoreTest",
+      "summary": "JUnit test class covering ConversationStore persistence behavior and error paths.",
+      "tags": [
+        "test",
+        "junit"
+      ],
+      "complexity": "complex",
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
+      "lineRange": [
+        19,
+        271
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/App.jsx:loadConversationsRemote",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/App.jsx:send",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/App.jsx:stream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/App.jsx:renderSidebar",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:readJson",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:readJson",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:readString",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:readString",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:writeJson",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:writeJson",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:writeString",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "function:frontend/src/storage.js:writeString",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:frontend/src/storage.js:writeJson",
+      "target": "function:frontend/src/storage.js:writeString",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "class:frontend/src/App.jsx:App",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "class:frontend/src/App.jsx:App",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "file:frontend/src/chatApi.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "file:frontend/src/markdown.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "file:frontend/src/promptHistory.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "file:frontend/src/providers.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "file:frontend/src/storage.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/main.jsx",
+      "target": "file:frontend/src/App.jsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/main.jsx",
+      "target": "file:frontend/src/styles.css",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/test/storage.test.js",
+      "target": "file:frontend/src/storage.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:chatRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:readSseStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:chunkDelta",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:completionText",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:modelsRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:parseModelList",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:httpErrorMessage",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:mergeConversations",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:fromRemoteConversations",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:toPersistableMessages",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/chatApi.js:conversationPath",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/markdown.js:markdownToHtml",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/promptHistory.js:appendPrompt",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/promptHistory.js:historyEntries",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/promptHistory.js:historyStep",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/promptHistory.js:sanitizeHistory",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/providers.js:presetBaseUrl",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/providers.js:formatDuration",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/providers.js:formatUsage",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/storage.js:readJson",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/storage.js:readString",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/storage.js:writeJson",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:frontend/src/App.jsx:App",
+      "target": "function:frontend/src/storage.js:writeString",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/main.jsx",
+      "target": "class:frontend/src/App.jsx:App",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:frontend/src/storage.js",
+      "target": "file:frontend/test/storage.test.js",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/src/App.jsx",
+      "target": "file:frontend/test/App.test.jsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "function:frontend/src/providers.js:presetBaseUrl",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "function:frontend/src/providers.js:presetBaseUrl",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "function:frontend/src/providers.js:formatDuration",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "function:frontend/src/providers.js:formatDuration",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "function:frontend/src/providers.js:formatUsage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "function:frontend/src/providers.js:formatUsage",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:jsonRes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:jsonRes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:sseRes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:sseRes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:delta",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:delta",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:hangUntilAborted",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:hangUntilAborted",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:installFetch",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:installFetch",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:flush",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:flush",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:callsTo",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:callsTo",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:controlledSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/test/helpers.js",
+      "target": "function:frontend/test/helpers.js:controlledSse",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/App.test.jsx",
+      "target": "file:frontend/src/App.jsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/test/App.test.jsx",
+      "target": "file:frontend/src/providers.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/test/App.test.jsx",
+      "target": "file:frontend/test/helpers.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/test/providers.test.js",
+      "target": "file:frontend/src/providers.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "file:frontend/test/providers.test.js",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/src/providers.js",
+      "target": "file:frontend/test/App.test.jsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:build.gradle",
+      "target": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:build.gradle",
+      "target": "config:frontend/package.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:settings.gradle",
+      "target": "config:build.gradle",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:deploy.sh",
+      "target": "file:restart.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:deploy.sh",
+      "target": "file:run.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:deploy.sh",
+      "target": "config:build.gradle",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:run.sh",
+      "target": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:restart.sh",
+      "target": "file:run.sh",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:frontend/README.md",
+      "target": "file:frontend/src/App.jsx",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:frontend/README.md",
+      "target": "file:frontend/src/chatApi.js",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:frontend/README.md",
+      "target": "file:frontend/src/main.jsx",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:frontend/README.md",
+      "target": "file:frontend/src/promptHistory.js",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:frontend/README.md",
+      "target": "file:frontend/index.html",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/index.html",
+      "target": "file:frontend/src/main.jsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:frontend/package.json",
+      "target": "file:frontend/vite.config.js",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:frontend/package.json",
+      "target": "file:frontend/src/main.jsx",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:src/main/resources/application.properties",
+      "target": "file:src/main/java/com/lantz/spock/ConfigController.java",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:src/main/resources/application.properties",
+      "target": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:src/main/resources/application.properties",
+      "target": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:deploy/com.lantz.spock.plist",
+      "target": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:trimBaseUrl",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:trimBaseUrl",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:withAuth",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:withAuth",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:buildMessages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:buildMessages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:chatRequest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:chatRequest",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:modelsRequest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:modelsRequest",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:parseModelList",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:parseModelList",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:httpErrorMessage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:httpErrorMessage",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:chunkDelta",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:chunkDelta",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:completionText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:completionText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:takeSseEvents",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:takeSseEvents",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:readSseStream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:readSseStream",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:toPersistableMessages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:toPersistableMessages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:fromRemoteConversations",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:fromRemoteConversations",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:mergeConversations",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:mergeConversations",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:conversationPath",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "function:frontend/src/chatApi.js:conversationPath",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/markdown.js",
+      "target": "function:frontend/src/markdown.js:markdownToHtml",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/markdown.js",
+      "target": "function:frontend/src/markdown.js:markdownToHtml",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:sanitizeHistory",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:sanitizeHistory",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:historyEntries",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:historyEntries",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:appendPrompt",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:appendPrompt",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:historyStep",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "function:frontend/src/promptHistory.js:historyStep",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:frontend/test/chatApi.test.js",
+      "target": "file:frontend/src/chatApi.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/chatApi.js",
+      "target": "file:frontend/test/chatApi.test.js",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/test/markdown.test.js",
+      "target": "file:frontend/src/markdown.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/markdown.js",
+      "target": "file:frontend/test/markdown.test.js",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/test/promptHistory.test.js",
+      "target": "file:frontend/src/promptHistory.js",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:frontend/src/promptHistory.js",
+      "target": "file:frontend/test/promptHistory.test.js",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:frontend/test/setup.js",
+      "target": "class:frontend/test/setup.js:MemoryStorage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:frontend/vite.config.js",
+      "target": "file:frontend/test/setup.js",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:frontend/vite.config.js",
+      "target": "file:frontend/src/chatApi.js",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/ConfigController.java",
+      "target": "class:src/main/java/com/lantz/spock/ConfigController.java:ConfigController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/ConfigController.java",
+      "target": "class:src/main/java/com/lantz/spock/ConfigController.java:ConfigController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "target": "class:src/main/java/com/lantz/spock/SpockApplication.java:SpockApplication",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "target": "class:src/main/java/com/lantz/spock/SpockApplication.java:SpockApplication",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationController.java:ConversationController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationController.java:ConversationController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "target": "function:src/main/java/com/lantz/spock/conversations/ConversationController.java:rename",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationMessage.java:ConversationMessage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationMessage.java:ConversationMessage",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationRecord.java:ConversationRecord",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationRecord.java:ConversationRecord",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationStore.java:ConversationStore",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "target": "class:src/main/java/com/lantz/spock/conversations/ConversationStore.java:ConversationStore",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "target": "function:src/main/java/com/lantz/spock/conversations/ConversationStore.java:list",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "target": "function:src/main/java/com/lantz/spock/conversations/ConversationStore.java:rename",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "target": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:src/main/java/com/lantz/spock/conversations/ConversationController.java:rename",
+      "target": "function:src/main/java/com/lantz/spock/conversations/ConversationStore.java:rename",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "target": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "target": "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "target": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/ConfigController.java",
+      "target": "file:src/test/java/com/lantz/spock/ConfigControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/SpockApplication.java",
+      "target": "file:src/test/java/com/lantz/spock/SpockApplicationTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "target": "file:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "target": "file:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "target": "file:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "target": "file:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/spock/SpockApplicationTest.java",
+      "target": "class:src/test/java/com/lantz/spock/SpockApplicationTest.java:SpockApplicationTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
+      "target": "class:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java:ConversationControllerTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+      "target": "class:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java:ConversationRecordTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
+      "target": "class:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java:ConversationStoreTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer:frontend-ui",
+      "name": "Frontend UI",
+      "description": "React chat interface: Vite HTML shell, main.jsx bootstrap, the App.jsx chat component with its streaming/conversation state, and global styles.",
+      "nodeIds": [
+        "file:frontend/index.html",
+        "file:frontend/src/main.jsx",
+        "file:frontend/src/App.jsx",
+        "file:frontend/src/styles.css"
+      ]
+    },
+    {
+      "id": "layer:frontend-services",
+      "name": "Frontend Services",
+      "description": "Browser-side logic the chat UI relies on: OpenAI-compatible streaming chat client, provider definitions, saved-conversation storage, markdown rendering, and prompt history.",
+      "nodeIds": [
+        "file:frontend/src/chatApi.js",
+        "file:frontend/src/providers.js",
+        "file:frontend/src/storage.js",
+        "file:frontend/src/markdown.js",
+        "file:frontend/src/promptHistory.js"
+      ]
+    },
+    {
+      "id": "layer:backend-api",
+      "name": "Backend API",
+      "description": "Spring Boot application entry point and REST controllers serving GET /api/config and the /api/conversations endpoints on port 8083.",
+      "nodeIds": [
+        "file:src/main/java/com/lantz/spock/SpockApplication.java",
+        "file:src/main/java/com/lantz/spock/ConfigController.java",
+        "file:src/main/java/com/lantz/spock/conversations/ConversationController.java"
+      ]
+    },
+    {
+      "id": "layer:backend-persistence",
+      "name": "Conversation Persistence",
+      "description": "Conversation record/message data models and the file-backed ConversationStore that saves each conversation as its own JSON file.",
+      "nodeIds": [
+        "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+        "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+        "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java"
+      ]
+    },
+    {
+      "id": "layer:test",
+      "name": "Test Suite",
+      "description": "Vitest frontend tests with shared setup and streaming mocks, plus JUnit Spring Boot tests for the controllers, store, and records.",
+      "nodeIds": [
+        "file:frontend/test/storage.test.js",
+        "file:frontend/test/App.test.jsx",
+        "file:frontend/test/helpers.js",
+        "file:frontend/test/providers.test.js",
+        "file:frontend/test/chatApi.test.js",
+        "file:frontend/test/markdown.test.js",
+        "file:frontend/test/promptHistory.test.js",
+        "file:frontend/test/setup.js",
+        "file:src/test/java/com/lantz/spock/ConfigControllerTest.java",
+        "file:src/test/java/com/lantz/spock/SpockApplicationTest.java",
+        "file:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
+        "file:src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+        "file:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java"
+      ]
+    },
+    {
+      "id": "layer:build-config",
+      "name": "Build, Config & Docs",
+      "description": "Gradle build (which also builds the frontend), Gradle wrapper, npm/Vite configuration, Spring application.properties with the router base URL, and the frontend README.",
+      "nodeIds": [
+        "config:build.gradle",
+        "config:settings.gradle",
+        "file:gradlew",
+        "file:gradlew.bat",
+        "config:frontend/package.json",
+        "file:frontend/vite.config.js",
+        "config:src/main/resources/application.properties",
+        "document:frontend/README.md"
+      ]
+    },
+    {
+      "id": "layer:deployment",
+      "name": "Deployment & Operations",
+      "description": "Shell scripts and the launchd plist used to run, deploy, and restart the Spock service.",
+      "nodeIds": [
+        "file:deploy.sh",
+        "file:restart.sh",
+        "file:run.sh",
+        "config:deploy/com.lantz.spock.plist"
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "Backend Entry Point",
+      "description": "Spock begins as a Spring Boot 3.5 service: SpockApplication is the single bootstrap class that starts the web server on port 8083. The Gradle build that configures it also builds the React frontend and bundles it into the boot jar, so this one process serves both the static UI and a small REST API. Everything else in the tour is either loaded by this service or shipped inside it.",
+      "nodeIds": [
+        "file:src/main/java/com/lantz/spock/SpockApplication.java",
+        "config:build.gradle",
+        "config:settings.gradle"
+      ],
+      "languageLesson": "@SpringBootApplication combines @Configuration, @EnableAutoConfiguration and @ComponentScan, so any @RestController in the same package tree (like the controllers in later steps) is discovered automatically."
+    },
+    {
+      "order": 2,
+      "title": "Application Configuration",
+      "description": "application.properties sets the port, optionally imports the shared cluster.properties, and defines the default router URL and the conversations directory. These values flow into ConfigController and ConversationStore, which you will meet next. Keeping the router URL in configuration means the same jar can point at different OpenAI-compatible routers without a rebuild.",
+      "nodeIds": [
+        "config:src/main/resources/application.properties"
+      ],
+      "languageLesson": "spring.config.import with the optional: prefix lets Spring load an extra properties file if it exists without failing startup when it does not."
+    },
+    {
+      "order": 3,
+      "title": "The Config Endpoint",
+      "description": "ConfigController serves GET /api/config, telling the browser the cluster router's URL and its OpenAI-compatible /v1 base URL. This is the key architectural point of Spock: the backend does not proxy chat traffic. It only hands the frontend an address, and the browser then talks to the router's OpenAI API directly.",
+      "nodeIds": [
+        "file:src/main/java/com/lantz/spock/ConfigController.java"
+      ]
+    },
+    {
+      "order": 4,
+      "title": "Conversation Persistence",
+      "description": "The second backend responsibility is saving chats. ConversationController exposes list, save, rename and delete on /api/conversations, delegating to ConversationStore, which writes one {id}.json file per conversation under the configured directory. ConversationRecord and ConversationMessage are the immutable data models serialized into those files.",
+      "nodeIds": [
+        "file:src/main/java/com/lantz/spock/conversations/ConversationController.java",
+        "file:src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+        "file:src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+        "file:src/main/java/com/lantz/spock/conversations/ConversationMessage.java"
+      ],
+      "languageLesson": "Java records are concise immutable data carriers. A compact constructor can normalize inputs, e.g. defaulting null images to an empty list or defensively copying the message list with List.copyOf."
+    },
+    {
+      "order": 5,
+      "title": "Frontend Overview",
+      "description": "With the backend understood, switch to the browser side. The frontend README describes the React 18 + Vite chat app: how to set it up, configure providers, and use prompt history. It maps out the modules that the next steps walk through.",
+      "nodeIds": [
+        "document:frontend/README.md"
+      ]
+    },
+    {
+      "order": 6,
+      "title": "Frontend Bootstrap",
+      "description": "index.html provides the #root mount point and loads main.jsx, which imports the global stylesheet and mounts the App component with React 18's createRoot. package.json and vite.config.js define the dev, build and test scripts; during development Vite proxies /api to the Spock service from Step 1, and the build output lands where Gradle can package it into the jar.",
+      "nodeIds": [
+        "file:frontend/index.html",
+        "file:frontend/src/main.jsx",
+        "config:frontend/package.json",
+        "file:frontend/vite.config.js",
+        "file:frontend/src/styles.css"
+      ],
+      "languageLesson": "Vite's server.proxy forwards matching dev-server requests (here /api) to another origin, avoiding CORS issues while the frontend and backend run as separate processes."
+    },
+    {
+      "order": 7,
+      "title": "The App Component",
+      "description": "App.jsx is the heart of the UI and the top of the frontend dependency graph: it manages conversations, settings, provider presets, model selection, streaming completions and prompt history, and renders the sidebar, message list, composer and settings panel. On startup it calls /api/config (Step 3) and syncs saved conversations with /api/conversations (Step 4). Every helper module in the following steps is imported directly by this component.",
+      "nodeIds": [
+        "file:frontend/src/App.jsx"
+      ],
+      "languageLesson": "App is written as a React class component: state lives in this.state and is updated with this.setState, and lifecycle methods such as componentDidMount are where startup fetches happen, in contrast to hooks in function components."
+    },
+    {
+      "order": 8,
+      "title": "Chat API and Streaming",
+      "description": "chatApi.js, the most depended-upon frontend module, holds the pure logic for OpenAI-compatible traffic: building chat and model-list requests with auth headers, parsing Server-Sent Events streams into token deltas, and merging local and remote conversations. Keeping this logic free of React makes it easy to unit test and keeps App.jsx focused on state and rendering.",
+      "nodeIds": [
+        "file:frontend/src/chatApi.js"
+      ],
+      "languageLesson": "Streaming chat completions arrive as SSE: a ReadableStream of 'data: {...}' lines read with response.body.getReader() and a TextDecoder, ending with 'data: [DONE]'."
+    },
+    {
+      "order": 9,
+      "title": "Providers and Local Storage",
+      "description": "providers.js defines the OpenAI-compatible presets (OpenAI, Groq, the cluster router, Custom), default settings and formatting helpers; presetBaseUrl lets the router URL from /api/config override the cluster preset. storage.js wraps localStorage with best-effort JSON helpers that never throw, so a corrupted key cannot break the app. Together they decide where the browser sends requests and what it remembers between sessions.",
+      "nodeIds": [
+        "file:frontend/src/providers.js",
+        "file:frontend/src/storage.js"
+      ]
+    },
+    {
+      "order": 10,
+      "title": "Rendering and Prompt History",
+      "description": "markdown.js turns assistant replies into HTML with marked and sanitizes the output with DOMPurify, guarding against script injection from model output. promptHistory.js adds shell-style up/down arrow recall of past prompts with bounded, deduplicated storage. These small modules round out the user experience provided by App.jsx.",
+      "nodeIds": [
+        "file:frontend/src/markdown.js",
+        "file:frontend/src/promptHistory.js"
+      ],
+      "languageLesson": "Rendering untrusted HTML via React's dangerouslySetInnerHTML is only safe after sanitization; DOMPurify.sanitize strips scripts and dangerous attributes from the marked output."
+    },
+    {
+      "order": 11,
+      "title": "Frontend Test Suite",
+      "description": "The Vitest suite tests each helper module in isolation and the App component end to end with Testing Library. helpers.js fakes fetch responses, including SSE streams and abort-aware hangs, so streaming behavior from Step 8 can be tested deterministically, while setup.js installs an in-memory localStorage for jsdom.",
+      "nodeIds": [
+        "file:frontend/test/App.test.jsx",
+        "file:frontend/test/helpers.js",
+        "file:frontend/test/chatApi.test.js",
+        "file:frontend/test/setup.js"
+      ]
+    },
+    {
+      "order": 12,
+      "title": "Backend Test Suite",
+      "description": "JUnit tests mirror the backend structure: SpockApplicationTest boots the full app and hits /api/config, /api/conversations and the health endpoint, while ConversationStoreTest exercises file persistence edge cases such as invalid ids and unreadable files. These cover the persistence layer from Step 4 most thoroughly.",
+      "nodeIds": [
+        "file:src/test/java/com/lantz/spock/SpockApplicationTest.java",
+        "file:src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
+        "file:src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java"
+      ],
+      "languageLesson": "@SpringBootTest starts a real application context; combined with a random port and a test HTTP client it verifies wiring that plain unit tests of a controller cannot."
+    },
+    {
+      "order": 13,
+      "title": "Running and Deploying",
+      "description": "The capstone shows how Spock runs in production. deploy.sh runs the checks, builds the boot jar from Step 1, copies it and run.sh to ~/spock, and calls restart.sh. The launchd plist runs run.sh as a supervised system daemon on port 8083, and restart.sh waits for the actuator health endpoint before reporting success.",
+      "nodeIds": [
+        "file:deploy.sh",
+        "file:run.sh",
+        "file:restart.sh",
+        "config:deploy/com.lantz.spock.plist"
+      ],
+      "languageLesson": "A launchd plist with KeepAlive restarts the process if it exits, so run.sh stays in the foreground (using exec) to let launchd supervise the Java process directly."
+    }
+  ]
+}

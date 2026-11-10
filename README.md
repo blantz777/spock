@@ -1,0 +1,81 @@
+# Spock — chat web app for the private AI cluster
+
+Spock is a React chat app plus a small Spring Boot service (port `cluster.spock.port`, 8083). It
+talks to the cluster router's OpenAI API by default, and to any other OpenAI-compatible provider
+you configure. It used to live inside Ai-router (served at `/chat`). It moved out into its own repo
+in 2026-11, and the router now only redirects `/chat` here and allows Spock's origin on `/v1/**`
+(CORS).
+
+```
+Browser ── GET  /                    → the chat page (frontend/, built into the jar)
+        ── GET  /api/config          → ConfigController   {routerUrl, chatBaseUrl} from cluster.properties
+        ── GET/PUT/PATCH/DELETE /api/conversations[/{id}]
+                                     → ConversationController → ConversationStore (one JSON file each)
+        ── POST {chatBaseUrl}/chat/completions  (streaming, straight from the browser)
+                                     → the router (model "auto"), or OpenAI / Groq / Ollama / custom
+```
+
+Chat requests go from the browser straight to the provider. The service only serves the page, the
+default provider settings, and the durable copy of saved conversations.
+
+## Features
+
+The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In short:
+
+- streaming answers with per-response timing;
+- Markdown with syntax highlighting (marked, DOMPurify, highlight.js);
+- image attachments;
+- provider presets with a live model list;
+- ↑/↓ prompt history.
+
+## Build, run, deploy
+
+```bash
+cd ~/git/ai/cluster-build && ./check-all.sh spock   # Spotless, PMD, tests, 95% JaCoCo + Vitest gates
+cd ~/git/ai/cluster-build && ./gradlew :spock:bootJar  # jar with the page in it (needs node/npm)
+~/git/ai/spock/run.sh                                # foreground; logs in ./logs/spock.log
+```
+
+On defiant, Spock runs as the launchd system daemon `deploy/com.lantz.spock.plist`. It runs as
+brian, and the install steps are in the plist's header. `deploy.sh` does four things:
+
+1. checks the code;
+2. builds the jar;
+3. copies the jar and `run.sh` to `~/ai-env/spock`;
+4. calls `restart.sh`, which uses `cluster-build/ops/restart-service.sh` and waits for
+   `http://localhost:8083/actuator/health`.
+
+For frontend development, run `cd frontend && npm run dev`. That starts Vite on port 5173 and
+proxies `/api` to `localhost:8083`. `npm test` runs Vitest with a 95% line and branch gate; Gradle
+runs it as `npmTest`, part of `check`.
+
+## Configuration (`src/main/resources/application.properties`)
+
+Hosts come from `~/ai-env/cluster/cluster.properties`, which is imported over the built-in defaults. Its
+canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
+
+| Key | Use |
+|---|---|
+| `cluster.spock.port` | HTTP port (8083) |
+| `cluster.router.url` | The router; `/api/config` returns it, plus `chatBaseUrl` = `<router>/v1` |
+| `conversations.dir` | Saved conversations, one JSON file per conversation (default `~/ai-env/spock/conversations`; until 2026-11 they lived in the router's `~/.ai-router/conversations`) |
+| `management.endpoints.web.exposure.include` | `health` only |
+
+## Source layout
+
+```
+src/main/java/com/lantz/spock/
+├── SpockApplication.java                 Spring Boot entry
+├── ConfigController.java                 GET /api/config
+└── conversations/
+    ├── ConversationController.java       list / put / rename / delete
+    ├── ConversationStore.java            JSON files under conversations.dir
+    ├── ConversationRecord.java           id, title, messages, updatedAt
+    └── ConversationMessage.java          role, content, images
+frontend/                                 React 18 + Vite app (see frontend/README.md)
+deploy/com.lantz.spock.plist              launchd system daemon
+deploy.sh / restart.sh / run.sh           deploy, restart, foreground run
+```
+
+It uses the `lantz.app-conventions` plugin from `../build-logic`: Java 21, Spotless, PMD, and the
+JaCoCo LINE and BRANCH gate at 95%.

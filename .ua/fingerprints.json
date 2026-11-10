@@ -1,0 +1,2030 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "",
+  "generatedAt": "2026-11-09T21:00:40.082Z",
+  "files": {
+    "build.gradle": {
+      "filePath": "build.gradle",
+      "contentHash": "5a38806010168de8ad42a6c5ef1f780300c8677b576e2fe36c8c9a5a3845f112",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 71,
+      "hasStructuralAnalysis": false
+    },
+    "deploy.sh": {
+      "filePath": "deploy.sh",
+      "contentHash": "a3cad1acbe392266f8db4451eff905109af0234d3ef560f0e094a3cc95fad0b4",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 14,
+      "hasStructuralAnalysis": true
+    },
+    "deploy/com.lantz.spock.plist": {
+      "filePath": "deploy/com.lantz.spock.plist",
+      "contentHash": "49494739b62724714bb490c373a5507e47e689b4764c088df63f317088cb1e18",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 65,
+      "hasStructuralAnalysis": false
+    },
+    "frontend/README.md": {
+      "filePath": "frontend/README.md",
+      "contentHash": "5d93b4d711d7aa5648421f24edd3074ea380328858fa3fcd87a6ebf2ae9efdd9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/index.html": {
+      "filePath": "frontend/index.html",
+      "contentHash": "811775e767e96862f53cf9dd8a56831179188d1c18e8b906b1fe44bba26d252b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 21,
+      "hasStructuralAnalysis": false
+    },
+    "frontend/package.json": {
+      "filePath": "frontend/package.json",
+      "contentHash": "1a0fb0b9b13bc863809466112325f95e993f5075bf5020cbb79cd0d3ddda9649",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 31,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/App.jsx": {
+      "filePath": "frontend/src/App.jsx",
+      "contentHash": "0966adfa23202c3fdfaf89cb6fb888bc14098136ae4fb2c0ffd3026333ceff3d",
+      "functions": [],
+      "classes": [
+        {
+          "name": "App",
+          "methods": [
+            "loadClusterConfig",
+            "componentDidMount",
+            "componentWillUnmount",
+            "componentDidUpdate",
+            "autoGrow",
+            "persistSettings",
+            "loadConversationsRemote",
+            "syncConversationRemote",
+            "deleteConversationRemote",
+            "renameConversationRemote",
+            "activeConv",
+            "preset",
+            "isConfigured",
+            "renderMarkdown",
+            "recordPrompt",
+            "stream",
+            "updateLastMessage",
+            "appendDelta",
+            "finalize",
+            "renderSidebar",
+            "renderEmptyState",
+            "renderUserMessage",
+            "renderAssistantMessage",
+            "renderComposer",
+            "renderModelMenu",
+            "renderDeleteConfirm",
+            "renderSettings",
+            "render"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 1786
+        }
+      ],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "highlight.js",
+          "specifiers": [
+            "hljs"
+          ]
+        },
+        {
+          "source": "./providers.js",
+          "specifiers": [
+            "PRESETS",
+            "DEFAULT_SETTINGS",
+            "SUGGESTIONS",
+            "formatDuration",
+            "formatUsage",
+            "presetBaseUrl"
+          ]
+        },
+        {
+          "source": "./storage.js",
+          "specifiers": [
+            "STORAGE_KEYS",
+            "readJson",
+            "readString",
+            "writeJson",
+            "writeString"
+          ]
+        },
+        {
+          "source": "./promptHistory.js",
+          "specifiers": [
+            "appendPrompt",
+            "historyEntries",
+            "historyStep",
+            "sanitizeHistory"
+          ]
+        },
+        {
+          "source": "./markdown.js",
+          "specifiers": [
+            "markdownToHtml"
+          ]
+        },
+        {
+          "source": "./chatApi.js",
+          "specifiers": [
+            "chatRequest",
+            "chunkDelta",
+            "completionText",
+            "conversationPath",
+            "fromRemoteConversations",
+            "httpErrorMessage",
+            "mergeConversations",
+            "modelsRequest",
+            "parseModelList",
+            "readSseStream",
+            "toPersistableMessages"
+          ]
+        }
+      ],
+      "exports": [
+        "default"
+      ],
+      "totalLines": 1993,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/chatApi.js": {
+      "filePath": "frontend/src/chatApi.js",
+      "contentHash": "08772d921754caaf58f6511d2b94ca63fe17b7219824619a241e38755bedcefa",
+      "functions": [
+        {
+          "name": "trimBaseUrl",
+          "params": [
+            "baseUrl"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "withAuth",
+          "params": [
+            "apiKey"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "buildMessages",
+          "params": [
+            "conv",
+            "systemPrompt"
+          ],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "chatRequest",
+          "params": [],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "modelsRequest",
+          "params": [
+            "settings"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "parseModelList",
+          "params": [
+            "json"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "httpErrorMessage",
+          "params": [
+            "status",
+            "statusText",
+            "body"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "chunkDelta",
+          "params": [
+            "json"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "completionText",
+          "params": [
+            "json"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "takeSseEvents",
+          "params": [
+            "buffer"
+          ],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "readSseStream",
+          "params": [
+            "body",
+            "onEvent"
+          ],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "toPersistableMessages",
+          "params": [
+            "messages"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "fromRemoteConversations",
+          "params": [
+            "remote"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "mergeConversations",
+          "params": [
+            "local",
+            "remote"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "conversationPath",
+          "params": [
+            "id"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "trimBaseUrl",
+        "withAuth",
+        "buildMessages",
+        "chatRequest",
+        "modelsRequest",
+        "parseModelList",
+        "httpErrorMessage",
+        "chunkDelta",
+        "completionText",
+        "takeSseEvents",
+        "readSseStream",
+        "toPersistableMessages",
+        "fromRemoteConversations",
+        "mergeConversations",
+        "conversationPath"
+      ],
+      "totalLines": 165,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/main.jsx": {
+      "filePath": "frontend/src/main.jsx",
+      "contentHash": "2ec4bc653249c65ae05ba956ba10ff79aaa1c0faccefd6db289b1f306f688fdc",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "react-dom/client",
+          "specifiers": [
+            "createRoot"
+          ]
+        },
+        {
+          "source": "./App.jsx",
+          "specifiers": [
+            "App"
+          ]
+        },
+        {
+          "source": "./styles.css",
+          "specifiers": []
+        }
+      ],
+      "exports": [],
+      "totalLines": 7,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/markdown.js": {
+      "filePath": "frontend/src/markdown.js",
+      "contentHash": "f4e1b54a3662b861d73c74cf428885d6f31ca53e0b4bb7beb3ee3ac3f8b53f3d",
+      "functions": [
+        {
+          "name": "markdownToHtml",
+          "params": [
+            "content"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "marked",
+          "specifiers": [
+            "marked"
+          ]
+        },
+        {
+          "source": "dompurify",
+          "specifiers": [
+            "DOMPurify"
+          ]
+        }
+      ],
+      "exports": [
+        "markdownToHtml"
+      ],
+      "totalLines": 10,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/promptHistory.js": {
+      "filePath": "frontend/src/promptHistory.js",
+      "contentHash": "661cb5e4000a2a30cb01baea0104d6e76a0527377d4a006605113f471125c5d1",
+      "functions": [
+        {
+          "name": "sanitizeHistory",
+          "params": [
+            "saved"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "historyEntries",
+          "params": [
+            "promptHistory",
+            "conv"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "appendPrompt",
+          "params": [
+            "promptHistory",
+            "text"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "historyStep",
+          "params": [],
+          "exported": true,
+          "lineCount": 13
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "PROMPT_HISTORY_LIMIT",
+        "sanitizeHistory",
+        "historyEntries",
+        "appendPrompt",
+        "historyStep"
+      ],
+      "totalLines": 58,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/providers.js": {
+      "filePath": "frontend/src/providers.js",
+      "contentHash": "77046a3dd1b8cb252d0228cc7915e967f0ea0e6952c8e8caa9a7bd38fa4fed3f",
+      "functions": [
+        {
+          "name": "presetBaseUrl",
+          "params": [
+            "key",
+            "clusterBaseUrl"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "formatDuration",
+          "params": [
+            "seconds"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "formatUsage",
+          "params": [
+            "u"
+          ],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "PRESETS",
+        "presetBaseUrl",
+        "DEFAULT_SETTINGS",
+        "SUGGESTIONS",
+        "formatDuration",
+        "formatUsage"
+      ],
+      "totalLines": 71,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/storage.js": {
+      "filePath": "frontend/src/storage.js",
+      "contentHash": "166463ff9407a188dc32c88f7e51dbb38db53902870ea8980e215d055d66dc93",
+      "functions": [
+        {
+          "name": "readJson",
+          "params": [
+            "key"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "readString",
+          "params": [
+            "key"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "writeJson",
+          "params": [
+            "key",
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "writeString",
+          "params": [
+            "key",
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "STORAGE_KEYS",
+        "readJson",
+        "readString",
+        "writeJson",
+        "writeString"
+      ],
+      "totalLines": 43,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/styles.css": {
+      "filePath": "frontend/src/styles.css",
+      "contentHash": "2d2c929ab00d33016be58d52c2db5766e35c037426b7e6bbdd9a367262359151",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 59,
+      "hasStructuralAnalysis": false
+    },
+    "frontend/test/App.test.jsx": {
+      "filePath": "frontend/test/App.test.jsx",
+      "contentHash": "ede8e961556f10f2802fe157fdfefa162126f47b9b86bce17ef6028ffa729755",
+      "functions": [
+        {
+          "name": "composer",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "renderApp",
+          "params": [],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "type",
+          "params": [
+            "text"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "sendText",
+          "params": [
+            "text"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "saveConversations",
+          "params": [
+            "conversations"
+          ],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "storedConversations",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "conv",
+          "params": [
+            "id",
+            "title"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "exchange",
+          "params": [
+            "q",
+            "a"
+          ],
+          "exported": false,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "describe",
+            "expect",
+            "it",
+            "vi"
+          ]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": [
+            "act",
+            "fireEvent",
+            "render",
+            "screen",
+            "waitFor",
+            "within"
+          ]
+        },
+        {
+          "source": "highlight.js",
+          "specifiers": [
+            "hljs"
+          ]
+        },
+        {
+          "source": "../src/App.jsx",
+          "specifiers": [
+            "App"
+          ]
+        },
+        {
+          "source": "../src/providers.js",
+          "specifiers": [
+            "PRESETS"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "callsTo",
+            "controlledSse",
+            "delta",
+            "flush",
+            "hangUntilAborted",
+            "installFetch",
+            "jsonRes",
+            "sseRes"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 1198,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/chatApi.test.js": {
+      "filePath": "frontend/test/chatApi.test.js",
+      "contentHash": "ad8d1ef5a5b253ec81a77126ea760e13284c6cb56da27fc45002c80f0fb5e636",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it",
+            "vi"
+          ]
+        },
+        {
+          "source": "../src/chatApi.js",
+          "specifiers": [
+            "buildMessages",
+            "chatRequest",
+            "chunkDelta",
+            "completionText",
+            "conversationPath",
+            "fromRemoteConversations",
+            "httpErrorMessage",
+            "mergeConversations",
+            "modelsRequest",
+            "parseModelList",
+            "readSseStream",
+            "takeSseEvents",
+            "toPersistableMessages",
+            "trimBaseUrl",
+            "withAuth"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 216,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/helpers.js": {
+      "filePath": "frontend/test/helpers.js",
+      "contentHash": "2775c7800f4df3511d6a566236e5c314c48b2b110be2fcc1579dc2990c94e239",
+      "functions": [
+        {
+          "name": "jsonRes",
+          "params": [
+            "data"
+          ],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "sseRes",
+          "params": [
+            "chunks"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "delta",
+          "params": [
+            "content"
+          ],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "hangUntilAborted",
+          "params": [
+            "_url",
+            "init"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "installFetch",
+          "params": [],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "flush",
+          "params": [],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "callsTo",
+          "params": [
+            "fetchMock",
+            "method",
+            "url"
+          ],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "controlledSse",
+          "params": [],
+          "exported": true,
+          "lineCount": 26
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@testing-library/react",
+          "specifiers": [
+            "act"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "vi"
+          ]
+        }
+      ],
+      "exports": [
+        "jsonRes",
+        "sseRes",
+        "delta",
+        "hangUntilAborted",
+        "installFetch",
+        "flush",
+        "callsTo",
+        "controlledSse"
+      ],
+      "totalLines": 104,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/markdown.test.js": {
+      "filePath": "frontend/test/markdown.test.js",
+      "contentHash": "1f50a92c382b5da464578c0dbcf8681d62832c9d632f75f24fe9b119ba238384",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "../src/markdown.js",
+          "specifiers": [
+            "markdownToHtml"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 19,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/promptHistory.test.js": {
+      "filePath": "frontend/test/promptHistory.test.js",
+      "contentHash": "51e9f80eee73485b5f151f7751be4c6fe45e504ec2c110ac0b9d864173596b46",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "../src/promptHistory.js",
+          "specifiers": [
+            "appendPrompt",
+            "historyEntries",
+            "historyStep",
+            "sanitizeHistory"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 97,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/providers.test.js": {
+      "filePath": "frontend/test/providers.test.js",
+      "contentHash": "d4eeb6d32f56e6eeb8a3d6127892a0a9d49b4904a232497e5dd21425a09b5408",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "../src/providers.js",
+          "specifiers": [
+            "PRESETS",
+            "formatDuration",
+            "formatUsage",
+            "presetBaseUrl"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/setup.js": {
+      "filePath": "frontend/test/setup.js",
+      "contentHash": "f90584dfabc01e16ecaba28743c247dd5b5d9b9eb4bccb51d70b4ec8c38039ec",
+      "functions": [],
+      "classes": [
+        {
+          "name": "MemoryStorage",
+          "methods": [
+            "length",
+            "key",
+            "getItem",
+            "setItem",
+            "removeItem",
+            "clear"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 21
+        }
+      ],
+      "imports": [
+        {
+          "source": "@testing-library/jest-dom/vitest",
+          "specifiers": []
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "afterEach"
+          ]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": [
+            "cleanup"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 37,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/storage.test.js": {
+      "filePath": "frontend/test/storage.test.js",
+      "contentHash": "298bd3646599ab151189595c5526e21c59db523824eaf9eac3256e3b091dd14a",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it",
+            "vi"
+          ]
+        },
+        {
+          "source": "../src/storage.js",
+          "specifiers": [
+            "readJson",
+            "readString",
+            "writeJson",
+            "writeString"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 35,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/vite.config.js": {
+      "filePath": "frontend/vite.config.js",
+      "contentHash": "185bb7e4036717da2c516711e9dbcfc8365591fb557e588f945b4f3da56cd6ed",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vite",
+          "specifiers": [
+            "defineConfig"
+          ]
+        },
+        {
+          "source": "@vitejs/plugin-react",
+          "specifiers": [
+            "react"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 34,
+      "hasStructuralAnalysis": true
+    },
+    "gradlew": {
+      "filePath": "gradlew",
+      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 249,
+      "hasStructuralAnalysis": false
+    },
+    "gradlew.bat": {
+      "filePath": "gradlew.bat",
+      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 94,
+      "hasStructuralAnalysis": false
+    },
+    "restart.sh": {
+      "filePath": "restart.sh",
+      "contentHash": "3afd498e884ac9e36d24732641044fb1229682aeb94ba1f9856303d35f6a758f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 5,
+      "hasStructuralAnalysis": true
+    },
+    "run.sh": {
+      "filePath": "run.sh",
+      "contentHash": "5387258986b4e3c80056ee6f3d551526aed52e6b9437cc34d5c50a0fc6dc3214",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 11,
+      "hasStructuralAnalysis": true
+    },
+    "settings.gradle": {
+      "filePath": "settings.gradle",
+      "contentHash": "e8aee29e565c4fe1e706aab9713adca8393f3d55f74ddd07906f891f979531c6",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 6,
+      "hasStructuralAnalysis": false
+    },
+    "src/main/java/com/lantz/spock/ConfigController.java": {
+      "filePath": "src/main/java/com/lantz/spock/ConfigController.java",
+      "contentHash": "38aa454e186113bfc14d57400699500856958faf5078667140ac601ec792ae5f",
+      "functions": [
+        {
+          "name": "ConfigController",
+          "params": [
+            "routerUrl"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "config",
+          "params": [],
+          "returnType": "Map<String, String>",
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConfigController",
+          "methods": [
+            "ConfigController",
+            "config"
+          ],
+          "properties": [
+            "routerUrl"
+          ],
+          "exported": true,
+          "lineCount": 24
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.Map",
+          "specifiers": [
+            "Map"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Value",
+          "specifiers": [
+            "Value"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.GetMapping",
+          "specifiers": [
+            "GetMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RestController",
+          "specifiers": [
+            "RestController"
+          ]
+        }
+      ],
+      "exports": [
+        "ConfigController",
+        "config",
+        "ConfigController"
+      ],
+      "totalLines": 36,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/SpockApplication.java": {
+      "filePath": "src/main/java/com/lantz/spock/SpockApplication.java",
+      "contentHash": "cc7bf4c52667eed9edf0acd1da37dfbc07383d05a1169a3e5a5f74a100b51400",
+      "functions": [
+        {
+          "name": "main",
+          "params": [
+            "args"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "SpockApplication",
+          "methods": [
+            "main"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.springframework.boot.SpringApplication",
+          "specifiers": [
+            "SpringApplication"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.autoconfigure.SpringBootApplication",
+          "specifiers": [
+            "SpringBootApplication"
+          ]
+        }
+      ],
+      "exports": [
+        "main",
+        "SpockApplication"
+      ],
+      "totalLines": 26,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/conversations/ConversationController.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationController.java",
+      "contentHash": "6f160f484ca971fd71ee8aa003d510a5bc4602b04da7c15652672d46d156138f",
+      "functions": [
+        {
+          "name": "ConversationController",
+          "params": [
+            "store"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "list",
+          "params": [],
+          "returnType": "List<ConversationRecord>",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "save",
+          "params": [
+            "id",
+            "body"
+          ],
+          "returnType": "ResponseEntity<ConversationRecord>",
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "rename",
+          "params": [
+            "id",
+            "body"
+          ],
+          "returnType": "ResponseEntity<ConversationRecord>",
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "delete",
+          "params": [
+            "id"
+          ],
+          "returnType": "ResponseEntity<Void>",
+          "exported": true,
+          "lineCount": 10
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConversationController",
+          "methods": [
+            "ConversationController",
+            "list",
+            "save",
+            "rename",
+            "delete"
+          ],
+          "properties": [
+            "store"
+          ],
+          "exported": true,
+          "lineCount": 95
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.springframework.http.ResponseEntity",
+          "specifiers": [
+            "ResponseEntity"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.DeleteMapping",
+          "specifiers": [
+            "DeleteMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.GetMapping",
+          "specifiers": [
+            "GetMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.PatchMapping",
+          "specifiers": [
+            "PatchMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.PathVariable",
+          "specifiers": [
+            "PathVariable"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.PutMapping",
+          "specifiers": [
+            "PutMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RequestBody",
+          "specifiers": [
+            "RequestBody"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RequestMapping",
+          "specifiers": [
+            "RequestMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RestController",
+          "specifiers": [
+            "RestController"
+          ]
+        }
+      ],
+      "exports": [
+        "ConversationController",
+        "list",
+        "save",
+        "rename",
+        "delete",
+        "ConversationController"
+      ],
+      "totalLines": 127,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/conversations/ConversationMessage.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
+      "contentHash": "51a28b90806014b27bf06c3bedf1606dbca02f11faa76d96331cfbe2bd6a9be0",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ConversationMessage",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 10
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.annotation.JsonIgnoreProperties",
+          "specifiers": [
+            "JsonIgnoreProperties"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "ConversationMessage"
+      ],
+      "totalLines": 26,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/conversations/ConversationRecord.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
+      "contentHash": "8ce58714e435c71b536fc00903e9104824fff93d377b663c23ab110b8c923e50",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ConversationRecord",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 11
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.annotation.JsonIgnoreProperties",
+          "specifiers": [
+            "JsonIgnoreProperties"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "ConversationRecord"
+      ],
+      "totalLines": 27,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/conversations/ConversationStore.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/ConversationStore.java",
+      "contentHash": "25feb6fc11d8eede6863e5138e3c5d4a014b044b4f6ade849f3d4d3bfa28f8ff",
+      "functions": [
+        {
+          "name": "ConversationStore",
+          "params": [
+            "dir",
+            "mapper"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "list",
+          "params": [],
+          "returnType": "List<ConversationRecord>",
+          "exported": true,
+          "lineCount": 23
+        },
+        {
+          "name": "save",
+          "params": [
+            "id",
+            "title",
+            "messages"
+          ],
+          "returnType": "ConversationRecord",
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "rename",
+          "params": [
+            "id",
+            "title"
+          ],
+          "returnType": "Optional<ConversationRecord>",
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "delete",
+          "params": [
+            "id"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "fileFor",
+          "params": [
+            "id"
+          ],
+          "returnType": "Path",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "writeRecord",
+          "params": [
+            "file",
+            "record"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConversationStore",
+          "methods": [
+            "ConversationStore",
+            "list",
+            "save",
+            "rename",
+            "delete",
+            "fileFor",
+            "writeRecord"
+          ],
+          "properties": [
+            "log",
+            "dir",
+            "mapper"
+          ],
+          "exported": true,
+          "lineCount": 134
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.io.UncheckedIOException",
+          "specifiers": [
+            "UncheckedIOException"
+          ]
+        },
+        {
+          "source": "java.nio.file.Files",
+          "specifiers": [
+            "Files"
+          ]
+        },
+        {
+          "source": "java.nio.file.Path",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "java.time.Instant",
+          "specifiers": [
+            "Instant"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.Comparator",
+          "specifiers": [
+            "Comparator"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Optional",
+          "specifiers": [
+            "Optional"
+          ]
+        },
+        {
+          "source": "java.util.stream.Stream",
+          "specifiers": [
+            "Stream"
+          ]
+        },
+        {
+          "source": "org.slf4j.Logger",
+          "specifiers": [
+            "Logger"
+          ]
+        },
+        {
+          "source": "org.slf4j.LoggerFactory",
+          "specifiers": [
+            "LoggerFactory"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Value",
+          "specifiers": [
+            "Value"
+          ]
+        },
+        {
+          "source": "org.springframework.stereotype.Component",
+          "specifiers": [
+            "Component"
+          ]
+        }
+      ],
+      "exports": [
+        "ConversationStore",
+        "list",
+        "save",
+        "rename",
+        "delete",
+        "ConversationStore"
+      ],
+      "totalLines": 164,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/resources/application.properties": {
+      "filePath": "src/main/resources/application.properties",
+      "contentHash": "35248175a603e7d563d0cb236183f510b80810e8faee2132eeb701da238e417d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 14,
+      "hasStructuralAnalysis": false
+    },
+    "src/test/java/com/lantz/spock/ConfigControllerTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/ConfigControllerTest.java",
+      "contentHash": "f614ec299fbe4505f51f5609d7b1f43f00e39329a331a10ca8f36acb645499bd",
+      "functions": [
+        {
+          "name": "configGivesTheRouterAndItsOpenAiBaseUrl",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConfigControllerTest",
+          "methods": [
+            "configGivesTheRouterAndItsOpenAiBaseUrl"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 9
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions.assertThat",
+          "specifiers": [
+            "assertThat"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 16,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/spock/SpockApplicationTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/SpockApplicationTest.java",
+      "contentHash": "77999366c4714902752ab2230184e9220e19c089f7a3821eacee6aa81568c2e2",
+      "functions": [
+        {
+          "name": "props",
+          "params": [
+            "registry"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "servesConfigConversationsAndHealth",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        }
+      ],
+      "classes": [
+        {
+          "name": "SpockApplicationTest",
+          "methods": [
+            "props",
+            "servesConfigConversationsAndHealth"
+          ],
+          "properties": [
+            "conversations",
+            "http"
+          ],
+          "exported": false,
+          "lineCount": 21
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions.assertThat",
+          "specifiers": [
+            "assertThat"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.io.TempDir",
+          "specifiers": [
+            "TempDir"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Autowired",
+          "specifiers": [
+            "Autowired"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.test.context.SpringBootTest",
+          "specifiers": [
+            "SpringBootTest"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.test.web.client.TestRestTemplate",
+          "specifiers": [
+            "TestRestTemplate"
+          ]
+        },
+        {
+          "source": "org.springframework.test.context.DynamicPropertyRegistry",
+          "specifiers": [
+            "DynamicPropertyRegistry"
+          ]
+        },
+        {
+          "source": "org.springframework.test.context.DynamicPropertySource",
+          "specifiers": [
+            "DynamicPropertySource"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 34,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
+      "contentHash": "9d764b20c0a9d7a339dc404dc405d62827b5588c2951ded7c94ca3b001f335b3",
+      "functions": [
+        {
+          "name": "setUp",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "record",
+          "params": [
+            "id",
+            "title"
+          ],
+          "returnType": "ConversationRecord",
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConversationControllerTest",
+          "methods": [
+            "setUp",
+            "record"
+          ],
+          "properties": [
+            "store",
+            "controller"
+          ],
+          "exported": false,
+          "lineCount": 134
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "org.mockito.Mockito",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Optional",
+          "specifiers": [
+            "Optional"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.BeforeEach",
+          "specifiers": [
+            "BeforeEach"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Nested",
+          "specifiers": [
+            "Nested"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.extension.ExtendWith",
+          "specifiers": [
+            "ExtendWith"
+          ]
+        },
+        {
+          "source": "org.mockito.Mock",
+          "specifiers": [
+            "Mock"
+          ]
+        },
+        {
+          "source": "org.mockito.junit.jupiter.MockitoExtension",
+          "specifiers": [
+            "MockitoExtension"
+          ]
+        },
+        {
+          "source": "org.springframework.http.HttpStatus",
+          "specifiers": [
+            "HttpStatus"
+          ]
+        },
+        {
+          "source": "org.springframework.http.ResponseEntity",
+          "specifiers": [
+            "ResponseEntity"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 152,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
+      "contentHash": "9f3e5dcfd7741c398fd5a806ce7156e97c143341dee13b3d4393f722d092a8c1",
+      "functions": [
+        {
+          "name": "recordDefaultsNullMessages",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "recordCopiesMessages",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "messageDefaultsNullImages",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConversationRecordTest",
+          "methods": [
+            "recordDefaultsNullMessages",
+            "recordCopiesMessages",
+            "messageDefaultsNullImages"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 27
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertEquals",
+          "specifiers": [
+            "assertEquals"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertThrows",
+          "specifiers": [
+            "assertThrows"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertTrue",
+          "specifiers": [
+            "assertTrue"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 39,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
+      "contentHash": "2bd8e215994bbffeb6f4f5b9d9c83662b53c83a5688dfddb5bca3f2e4f729934",
+      "functions": [
+        {
+          "name": "setUp",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "msg",
+          "params": [
+            "role",
+            "content"
+          ],
+          "returnType": "ConversationMessage",
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConversationStoreTest",
+          "methods": [
+            "setUp",
+            "msg"
+          ],
+          "properties": [
+            "dir",
+            "store"
+          ],
+          "exported": false,
+          "lineCount": 253
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "java.io.UncheckedIOException",
+          "specifiers": [
+            "UncheckedIOException"
+          ]
+        },
+        {
+          "source": "java.nio.file.Files",
+          "specifiers": [
+            "Files"
+          ]
+        },
+        {
+          "source": "java.nio.file.Path",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "java.nio.file.attribute.PosixFilePermission",
+          "specifiers": [
+            "PosixFilePermission"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Optional",
+          "specifiers": [
+            "Optional"
+          ]
+        },
+        {
+          "source": "java.util.Set",
+          "specifiers": [
+            "Set"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.BeforeEach",
+          "specifiers": [
+            "BeforeEach"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Nested",
+          "specifiers": [
+            "Nested"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.io.TempDir",
+          "specifiers": [
+            "TempDir"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 272,
+      "hasStructuralAnalysis": true
+    }
+  }
+}

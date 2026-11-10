@@ -1,0 +1,215 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  buildMessages,
+  chatRequest,
+  chunkDelta,
+  completionText,
+  conversationPath,
+  fromRemoteConversations,
+  httpErrorMessage,
+  mergeConversations,
+  modelsRequest,
+  parseModelList,
+  readSseStream,
+  takeSseEvents,
+  toPersistableMessages,
+  trimBaseUrl,
+  withAuth,
+} from '../src/chatApi.js';
+
+const conv = {
+  messages: [
+    { role: 'user', content: 'hi', images: [] },
+    { role: 'assistant', content: 'hello', duration: 1 },
+    { role: 'user', content: 'look', images: ['data:a', 'data:b'] },
+    { role: 'assistant', content: '', pending: true },
+  ],
+};
+
+describe('request building', () => {
+  it('trims trailing slashes', () => {
+    expect(trimBaseUrl('http://x/v1///')).toBe('http://x/v1');
+  });
+
+  it('adds a bearer header only with a key', () => {
+    expect(withAuth('', { a: '1' })).toEqual({ a: '1' });
+    expect(withAuth('k')).toEqual({ Authorization: 'Bearer k' });
+  });
+
+  it('builds messages with the system prompt and image parts, dropping the placeholder', () => {
+    expect(buildMessages(conv, '  be brief  ')).toEqual([
+      { role: 'system', content: 'be brief' },
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: 'hello' },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'look' },
+          { type: 'image_url', image_url: { url: 'data:a' } },
+          { type: 'image_url', image_url: { url: 'data:b' } },
+        ],
+      },
+    ]);
+  });
+
+  it('builds messages without a system prompt', () => {
+    expect(buildMessages(conv, undefined)[0]).toEqual({ role: 'user', content: 'hi' });
+    expect(buildMessages(conv, '   ')[0].role).toBe('user');
+  });
+
+  it('builds the streaming chat request', () => {
+    const signal = new AbortController().signal;
+    const [url, init] = chatRequest({
+      settings: { baseUrl: 'http://x/v1/', apiKey: 'k', model: 'm' },
+      conv,
+      systemPrompt: '',
+      temperature: 0.2,
+      signal,
+    });
+    expect(url).toBe('http://x/v1/chat/completions');
+    expect(init.method).toBe('POST');
+    expect(init.signal).toBe(signal);
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer k' });
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({
+      model: 'm',
+      temperature: 0.2,
+      stream: true,
+      stream_options: { include_usage: true },
+    });
+    expect(body.messages).toHaveLength(3);
+  });
+
+  it('defaults the temperature', () => {
+    const [, init] = chatRequest({ settings: { baseUrl: 'u', model: 'm' }, conv });
+    expect(JSON.parse(init.body).temperature).toBe(0.7);
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+  });
+
+  it('builds the models request', () => {
+    expect(modelsRequest({ baseUrl: 'http://x/v1/', apiKey: '' })).toEqual([
+      'http://x/v1/models',
+      { headers: {} },
+    ]);
+  });
+});
+
+describe('response parsing', () => {
+  it('parses OpenAI and Ollama model lists', () => {
+    expect(parseModelList({ data: [{ id: 'b' }, { id: 'a' }, {}] })).toEqual(['a', 'b']);
+    expect(parseModelList({ models: [{ name: 'z' }, { name: 'y' }] })).toEqual(['y', 'z']);
+    expect(parseModelList({})).toEqual([]);
+  });
+
+  it('formats HTTP errors, falling back to the status text and truncating', () => {
+    expect(httpErrorMessage(500, 'Server Error', '')).toBe('HTTP 500 — Server Error');
+    expect(httpErrorMessage(400, 'Bad', 'x'.repeat(300))).toBe(`HTTP 400 — ${'x'.repeat(280)}`);
+  });
+
+  it('extracts deltas and completion text', () => {
+    expect(chunkDelta({ choices: [{ delta: { content: 'a' } }] })).toBe('a');
+    expect(chunkDelta({})).toBeUndefined();
+    expect(chunkDelta({ choices: [] })).toBeUndefined();
+    expect(chunkDelta({ choices: [{}] })).toBeUndefined();
+    expect(completionText({ choices: [{ message: { content: 'full' } }] })).toBe('full');
+    expect(completionText({})).toBe('');
+    expect(completionText({ choices: [{}] })).toBe('');
+  });
+});
+
+describe('takeSseEvents', () => {
+  it('parses data lines and keeps the unfinished remainder', () => {
+    const { events, rest } = takeSseEvents(
+      ': keep-alive\n\nevent: x\ndata: {"a":1}\ndata:[DONE]\ndata: not json\ndata: {"b"',
+    );
+    expect(events).toEqual([{ a: 1 }]);
+    expect(rest).toBe('data: {"b"');
+  });
+});
+
+describe('readSseStream', () => {
+  const bodyOf = (chunks) => {
+    const enc = new TextEncoder();
+    let i = 0;
+    return {
+      getReader: () => ({
+        read: async () =>
+          i < chunks.length ? { done: false, value: enc.encode(chunks[i++]) } : { done: true },
+      }),
+    };
+  };
+
+  it('delivers events split across reads', async () => {
+    const onEvent = vi.fn();
+    await readSseStream(bodyOf(['data: {"a"', ':1}\n\ndata: {"b":2}\n', 'data: [DONE]\n']), onEvent);
+    expect(onEvent.mock.calls.map((c) => c[0])).toEqual([{ a: 1 }, { b: 2 }]);
+  });
+
+  it('delivers a final event that has no trailing newline', async () => {
+    const onEvent = vi.fn();
+    await readSseStream(bodyOf(['data: {"a":1}\n', 'data: {"last":true}']), onEvent);
+    expect(onEvent.mock.calls.map((c) => c[0])).toEqual([{ a: 1 }, { last: true }]);
+  });
+
+  it('ignores an unfinished final line that is not a complete event', async () => {
+    const onEvent = vi.fn();
+    await readSseStream(bodyOf(['data: {"a":1}\n', 'data: {"cut']), onEvent);
+    expect(onEvent.mock.calls.map((c) => c[0])).toEqual([{ a: 1 }]);
+  });
+});
+
+describe('conversation API helpers', () => {
+  it('drops client-only state from messages', () => {
+    expect(
+      toPersistableMessages([
+        { role: 'user', content: 'a', images: ['i'], pending: true },
+        { role: 'assistant', content: 'b', duration: 2 },
+      ]),
+    ).toEqual([
+      { role: 'user', content: 'a', images: ['i'] },
+      { role: 'assistant', content: 'b', images: [] },
+    ]);
+  });
+
+  it('maps the remote list and rejects a non-list', () => {
+    expect(
+      fromRemoteConversations([
+        { id: 'c1', title: 'T', messages: [{ role: 'user' }], updatedAt: 5 },
+        { id: 'c2', title: 'U' },
+      ]),
+    ).toEqual([
+      { id: 'c1', title: 'T', messages: [{ role: 'user' }], updatedAt: 5 },
+      { id: 'c2', title: 'U', messages: [], updatedAt: 0 },
+    ]);
+    expect(fromRemoteConversations({})).toBeNull();
+  });
+
+  it('merges local and server lists, keeping the newer copy, newest first', () => {
+    const local = [
+      { id: 'l', updatedAt: 9 },
+      { id: 'tie', title: 'local', updatedAt: 3 },
+      { id: 'untimed', title: 'local' },
+      { id: 'newer-local', title: 'local', updatedAt: 8 },
+      { id: 'legacy' },
+    ];
+    const remote = [
+      { id: 'tie', title: 'server', updatedAt: 3 },
+      { id: 'untimed', title: 'server', updatedAt: 1 },
+      { id: 'newer-local', title: 'server', updatedAt: 2 },
+      { id: 'r', updatedAt: 0 },
+    ];
+    expect(mergeConversations(local, remote)).toEqual([
+      { id: 'l', updatedAt: 9 },
+      { id: 'newer-local', title: 'local', updatedAt: 8 },
+      { id: 'tie', title: 'server', updatedAt: 3 },
+      { id: 'untimed', title: 'server', updatedAt: 1 },
+      // Equal timestamps keep their order: local entries first, then server-only ones.
+      { id: 'legacy' },
+      { id: 'r', updatedAt: 0 },
+    ]);
+  });
+
+  it('encodes the conversation id in the path', () => {
+    expect(conversationPath('a b/c')).toBe('/api/conversations/a%20b%2Fc');
+  });
+});

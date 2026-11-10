@@ -1,0 +1,70 @@
+plugins {
+    id 'org.springframework.boot' version '3.5.16'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'lantz.app-conventions'    // Java 21, Spotless, PMD, JaCoCo 95% gate (../build-logic)
+}
+
+group   = 'com.lantz'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+configurations.all {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'ch.qos.logback') {
+            details.useVersion '1.5.34'
+        }
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+appConventions {
+    coverageExcludes = ['**/SpockApplication.class']
+}
+
+// ── React frontend (frontend/) ────────────────────────────────────────────────
+// npm builds the app into build/frontend/static, packed into the jar and served at "/".
+// Node/npm must be on PATH. -PskipFrontend builds the jar without it (API only).
+def frontendDir = file('frontend')
+def skipFrontend = project.hasProperty('skipFrontend')
+
+tasks.register('npmInstall', Exec) {
+    description = 'Installs the frontend dependencies (npm ci) when node_modules is missing'
+    workingDir frontendDir
+    commandLine 'npm', 'ci'
+    onlyIf { !skipFrontend && !file("${frontendDir}/node_modules").exists() }
+}
+
+tasks.register('npmTest', Exec) {
+    group = 'verification'
+    description = 'Runs the frontend unit tests with their coverage gate (vitest)'
+    dependsOn 'npmInstall'
+    workingDir frontendDir
+    commandLine 'npm', 'test'
+    onlyIf { !skipFrontend }
+}
+
+tasks.register('npmBuild', Exec) {
+    description = 'Builds the frontend into build/frontend/static'
+    dependsOn 'npmInstall'
+    workingDir frontendDir
+    commandLine 'npm', 'run', 'build'
+    inputs.dir("${frontendDir}/src")
+    inputs.files("${frontendDir}/index.html", "${frontendDir}/vite.config.js", "${frontendDir}/package.json")
+    outputs.dir(layout.buildDirectory.dir('frontend/static'))
+    onlyIf { !skipFrontend }
+}
+
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('frontend'))
+tasks.named('processResources') { dependsOn 'npmBuild' }
+tasks.named('check') { dependsOn 'npmTest' }
+
+bootJar { enabled = true }
+jar     { enabled = false }

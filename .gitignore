@@ -1,0 +1,13 @@
+.gradle/
+build/
+frontend/node_modules/
+frontend/coverage/
+.idea/
+.DS_Store
+logs/
+
+# Understand-Anything scratch (the graph itself, .ua/*.json and .understandignore, is committed)
+.ua/intermediate/
+.ua/diff-overlay.json
+.ua/tmp/
+.ua/.trash-*/
