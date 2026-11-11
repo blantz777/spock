@@ -71,11 +71,15 @@ provider you configured.
   binary) shows as a chip and is sent as a fenced block labeled with its path
   (`` ```java src/A.java ``), followed by a note asking the model to return a changed file the
   same way, whole. Past 80 KB of attached text the composer warns that the model may not read it
-  all. Files are saved with the conversation (`files` on a message).
+  all. Files are saved with the conversation (`files` on a message). The eye on a file chip (in the composer or
+  on a sent message) opens a read-only viewer: path, size, line count, blob id for a repo file,
+  and the text with line numbers and highlighting (`src/components/FileViewer.jsx`).
 - **Side-by-side diffs.** When an answer has a code block labeled with the path of a file attached
   earlier in the chat (or with just its name, when only one attached path has that name), a
   "Changed files" panel lists it with +/− counts and a Diff toggle (`src/diffs.js`, jsdiff; far
-  unchanged lines folded).
+  unchanged lines folded). Models often wrap a whole file that has fences of its own (a README) in
+  a plain ```` ``` ```` fence; Spock then closes the block only after as many inner fences as the
+  attached file has, and re-fences it with a longer fence so it shows as one block.
 - **Projects.** The header's project button picks a repo and branch git-agent knows (`/api/repos`).
   The chat then sends `metadata.project` to the cluster router (which limits code context to that
   repo; other providers don't get the field), and the composer's "Repo file" button attaches a
@@ -101,7 +105,7 @@ src/main.jsx               React root
 src/App.jsx                the app — state, handlers, streaming, page layout
 src/components/*.jsx       Sidebar, EmptyState, UserMessage, AssistantMessage, Composer, ModelMenu,
                            DeleteConfirm, Settings, FileChips, ChangedFiles (+ SideBySideDiff),
-                           ProjectMenu, RepoPicker
+                           ProjectMenu, RepoPicker, FileViewer
 src/styles.js              inline styles shared by App and the components
 src/attachments.js         file limits, fence language, files → fenced blocks
 src/diffs.js               changed files in an answer, side-by-side rows

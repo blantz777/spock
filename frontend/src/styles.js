@@ -249,6 +249,8 @@ export const S = {
     background: '#f4efe6',
     fontSize: 11.5,
   },
+  /** Inner spacing of the small dialogs (project, repo file), as in the delete confirmation. */
+  dialogBody: { padding: '22px 24px 20px' },
   dialogTitle: {
     fontFamily: "'Newsreader', serif",
     fontSize: 19,
@@ -292,5 +294,30 @@ export const S = {
     fontSize: 12.5,
     color: '#4a443d',
     fontFamily: "'IBM Plex Mono', monospace",
+  },
+  fileChipView: {
+    border: 'none',
+    background: 'none',
+    color: '#8a8175',
+    padding: '0 1px',
+    lineHeight: 0,
+    display: 'inline-flex',
+  },
+  // Dark like Spock's other code blocks: the github-dark highlight theme's colors need it.
+  viewerScroll: {
+    overflow: 'auto',
+    maxHeight: '70vh',
+    border: '1px solid #30363d',
+    borderRadius: 8,
+    background: '#0d1117',
+  },
+  viewerNum: {
+    width: 44,
+    padding: '0 8px',
+    textAlign: 'right',
+    color: '#6e7681',
+    verticalAlign: 'top',
+    userSelect: 'none',
+    background: '#161b22',
   },
 };

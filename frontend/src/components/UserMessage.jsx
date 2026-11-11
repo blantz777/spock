@@ -78,7 +78,7 @@ export default function UserMessage({ app, m, index }) {
           ))}
         </div>
       )}
-      <FileChips files={m.files} align="flex-end" />
+      <FileChips files={m.files} align="flex-end" onView={app.viewFile} />
       {!!m.content && <div style={S.userBubble}>{m.content}</div>}
       <button
         className="sp-quiet"

@@ -10,7 +10,7 @@ export default function ProjectMenu({ app }) {
         role="dialog"
         aria-label="Project"
         onClick={(e) => e.stopPropagation()}
-        style={{ ...S.modal, width: 380 }}
+        style={{ ...S.modal, ...S.dialogBody, width: 380 }}
       >
         <div style={S.dialogTitle}>Project</div>
         <p style={S.dialogHint}>
@@ -34,7 +34,7 @@ export default function ProjectMenu({ app }) {
             </option>
           ))}
         </select>
-        <label style={S.fieldLabel} htmlFor="sp-project-branch">
+        <label style={{ ...S.fieldLabel, marginTop: 16 }} htmlFor="sp-project-branch">
           Branch
         </label>
         <input

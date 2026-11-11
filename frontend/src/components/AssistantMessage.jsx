@@ -1,14 +1,15 @@
 import React from 'react';
 import { S } from '../styles.js';
 import { formatDuration } from '../providers.js';
-import { changedFiles, filesBefore } from '../diffs.js';
+import { changedFiles, filesBefore, refence } from '../diffs.js';
 import ChangedFiles from './ChangedFiles.jsx';
 
 /** Extracted from App: renders with the App instance's state and handlers. */
 export default function AssistantMessage({ app, m, isLast, index }) {
   const { streaming, elapsed } = app.state;
   const messages = app.activeConv()?.messages || [];
-  const changed = m.pending ? [] : changedFiles(m.content, filesBefore(messages, index));
+  const known = filesBefore(messages, index);
+  const changed = m.pending ? [] : changedFiles(m.content, known);
   const showLive = m.pending && streaming && isLast;
   const showActions = isLast && !streaming && !!m.content;
 
@@ -37,7 +38,7 @@ export default function AssistantMessage({ app, m, isLast, index }) {
         </div>
       )}
 
-      {app.renderMarkdown(m.content)}
+      {app.renderMarkdown(refence(m.content, known))}
 
       <ChangedFiles
         files={changed}

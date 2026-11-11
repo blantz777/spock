@@ -81,15 +81,22 @@ left (see [Cleaning up](#cleaning-up)).
 2. Pick `spock`, branch `master`, then **Use project**. The header now shows `spock:master`.
 3. Click **Repo file** in the composer, filter by `ConfigController`, and pick
    `src/main/java/com/lantz/spock/ConfigController.java`. It attaches as a chip.
-4. Ask something about the file and send.
+4. Click the eye icon on the file's chip. A read-only viewer opens, showing:
+   - the file's full path;
+   - its size, line count and short blob id (for example `25234c6c`), then `read-only`;
+   - the text with line numbers, highlighted as Java on a dark background.
+
+   Close it with **Close**, the Escape key, or a click outside it. Sent messages have the same eye
+   on their file chips, and files attached from your computer have it too (without a blob id).
+5. Ask something about the file and send.
    - **Request:** in the browser's developer tools (Network tab), the request to
      `/v1/chat/completions` carries `"metadata": {"project": "spock"}`. The router uses it to limit
      its code-search context to that repo. Only the cluster router gets this field, not OpenAI or
      Groq.
    - **Router log:** if the question went to the planner or coder route, the router log
      (`~/ai-env/router/router.log`) shows `Code context: …` lines naming only `spock/…` paths.
-5. Reopen the menu and choose **No project**. The header goes back to `No project`.
-6. Errors to try:
+6. Reopen the menu and choose **No project**. The header goes back to `No project`.
+7. Errors to try:
    - **Unknown branch:** set the branch to `no-such-branch` and open **Repo file**. The picker says
      "Unknown branch 'no-such-branch' in repo spock".
    - **Binary file:** a binary file from the repo is refused inside the picker.
@@ -99,7 +106,17 @@ left (see [Cleaning up](#cleaning-up)).
 1. In a chat with project `spock:master`, attach `README.md` with **Repo file**. **Apply to
    branch** works only for files attached from the project's repo, because it needs the version
    you read.
-2. Send `Add a line "Test line" at the very end of this file. Reply with the whole file.`
+2. Choose the **`coder`** model in the header, then send `Add a line "Test line" at the very end
+   of this file. Reply with the whole file.`
+   - **Why coder:** it's the code model (`qwen3.8:27b-mlx`), and its answers can run to 4,096
+     tokens, enough for a whole file.
+   - **Why not auto:** `auto` picks a route per message, and an editing request can land on the
+     small fast model (`fast` or `rag`). That model is unreliable at returning a whole file, and
+     once answered just `Test line`.
+   - **Check the diff before applying.** The answer shows the README as one code block, even
+     though the README has code blocks of its own. Open **Diff**: it should show only the added
+     line. A model copying a whole file sometimes changes other lines too (one model changed the
+     spacing of 22 aligned lines); an apply would commit those, so regenerate or edit instead.
 3. In the Changed files panel, press **Apply to branch**. The button shows **Applying…** while it
    runs, then:
 

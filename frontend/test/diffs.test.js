@@ -1,15 +1,44 @@
 import { describe, it, expect } from 'vitest';
-import { changedFiles, codeBlocks, diffStats, filesBefore, sideBySide } from '../src/diffs.js';
+import { changedFiles, diffStats, fileBlocks, filesBefore, refence, sideBySide } from '../src/diffs.js';
 
 describe('diffs', () => {
-  it('finds fenced blocks with their info strings, including empty and tilde fences', () => {
-    const md = 'Text\n```java src/A.java\nclass A {}\n```\n~~~\n~~~\n````md\n```x```\n````';
-    expect(codeBlocks(md)).toEqual([
-      { info: 'java src/A.java', content: 'class A {}' },
-      { info: '', content: '' },
-      { info: 'md', content: '```x```' },
-    ]);
-    expect(codeBlocks(undefined)).toEqual([]);
+  const README = '# Docs\n\n```bash\nrun it\n```\n\nMore:\n\n```\nplain\n```\n';
+
+  it('finds only blocks naming a known file, past the inner fences that file has', () => {
+    const known = new Map([['README.md', { content: README }]]);
+    const changedReadme = README + 'Test line\n';
+    const md =
+      'Intro\n```python other.py\nx = "```"\n```\n' + // unknown path: skipped whole
+      '```markdown README.md\n' + changedReadme + '```\nDone.';
+    const blocks = fileBlocks(md, known);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toMatchObject({ path: 'README.md', info: 'markdown README.md', start: 4 });
+    expect(blocks[0].content + '\n').toBe(changedReadme);
+    expect(md.split('\n')[blocks[0].end]).toBe('```');
+    expect(fileBlocks(undefined, known)).toEqual([]);
+  });
+
+  it('a longer fence closes on its own length; a missing close runs to the last fence or the end', () => {
+    const known = new Map([['README.md', { content: README }], ['a.txt', { content: 'a' }]]);
+    const longer = '````markdown README.md\n' + README + 'x\n````\nafter';
+    expect(fileBlocks(longer, known)[0].content).toBe(README + 'x');
+    // Fewer fences than the file has: closes at the last fence seen.
+    const short = '```markdown README.md\n# Docs\n```bash\nrun\n```\ntail';
+    expect(fileBlocks(short, known)[0].content).toBe('# Docs\n```bash\nrun');
+    // No closing fence at all (cut off): runs to the end.
+    expect(fileBlocks('```text a.txt\nb\nc', known)[0]).toMatchObject({ content: 'b\nc', end: 3 });
+    // A line with backticks after the fence is inline code, not a fence.
+    expect(fileBlocks('```js x`\n```text a.txt\nz\n```', known)[0].content).toBe('z');
+  });
+
+  it('re-fences known-file blocks so markdown shows them whole', () => {
+    const known = new Map([['README.md', { content: README }], ['a.txt', { content: 'a' }]]);
+    const md = '```markdown README.md\n' + README + 'Test line\n```\nok';
+    expect(refence(md, known)).toBe('````markdown README.md\n' + README + 'Test line\n````\nok');
+    expect(refence('```text a.txt\nb', known)).toBe('```text a.txt\nb\n```');
+    expect(refence('no blocks', known)).toBe('no blocks');
+    expect(refence('```text a.txt\nb\n```', new Map())).toBe('```text a.txt\nb\n```');
+    expect(refence(undefined, known)).toBeUndefined();
   });
 
   it('collects the latest attached copy of each file before a message', () => {

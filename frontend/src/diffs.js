@@ -1,20 +1,99 @@
 /**
  * Finds the files an answer changes and lays out side-by-side diffs. An answer changes a file when
  * it has a fenced code block whose info string names a known file — "```java src/A.java", or just
- * the file's name when that is unambiguous. Known files are the ones attached earlier in the
+ * the file's name when that is unambiguous (see {@link fileBlocks} for blocks with inner fences). Known files are the ones attached earlier in the
  * conversation (the latest copy of each path).
  */
 import { diffLines } from 'diff';
 
-const FENCE = /^(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)\n?^\1[ \t]*$/gm;
+/** A fence line: up to 3 spaces, 3+ backticks or tildes, then the info string. */
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
-/** Every fenced code block in markdown: its info string and content. */
-export function codeBlocks(markdown) {
+/** The fence of a line ({char, length, info}) when it is one with the given char and length. */
+function fenceOf(line, ch, minLength) {
+  const m = FENCE_LINE.exec(line);
+  if (!m || m[1][0] !== ch || m[1].length < minLength) return null;
+  if (ch === '`' && m[2].includes('`')) return null; // not a fence: inline code
+  return { length: m[1].length, info: m[2].trim() };
+}
+
+/** How many fence lines with this char and at least this length a text contains. */
+function countFences(text, ch, minLength) {
+  return text.split('\n').filter((line) => fenceOf(line, ch, minLength)).length;
+}
+
+/**
+ * The fenced blocks of an answer that name a known file, with their line range. A model often
+ * wraps a whole file in a 3-backtick fence even when the file has fenced blocks of its own (a
+ * README), so the first inner fence would end the block early: a block naming a known file closes
+ * only after as many inner fence lines as that file has (or at the last fence when there are
+ * fewer). Other blocks are skipped whole, so lines inside them are never taken for openers.
+ *
+ * @return [{path, info, start, end, content}] in answer order; end is the closing fence's line
+ *     index, or the line count when the block runs to the end
+ */
+export function fileBlocks(markdown, known) {
+  const lines = (markdown || '').split('\n');
   const blocks = [];
-  for (const match of (markdown || '').matchAll(FENCE)) {
-    blocks.push({ info: match[2].trim(), content: match[3] });
+  let i = 0;
+  while (i < lines.length) {
+    const open = FENCE_LINE.exec(lines[i]);
+    if (!open || (open[1][0] === '`' && open[2].includes('`'))) {
+      i++;
+      continue;
+    }
+    const ch = open[1][0];
+    const length = open[1].length;
+    const info = open[2].trim();
+    const path = info ? pathFor(info, known) : null;
+    let inner = 0;
+    if (path) inner = countFences(known.get(path).content, ch, length);
+    let end = -1;
+    let lastFence = -1;
+    let seen = 0;
+    for (let j = i + 1; j < lines.length; j++) {
+      const fence = fenceOf(lines[j], ch, length);
+      if (!fence) continue;
+      if (!path) {
+        if (!fence.info) {
+          end = j;
+          break;
+        }
+        continue;
+      }
+      lastFence = j;
+      if (seen === inner) {
+        end = j;
+        break;
+      }
+      seen++;
+    }
+    if (end < 0) end = path && lastFence > i ? lastFence : lines.length;
+    if (path) {
+      blocks.push({ path, info, start: i, end, content: lines.slice(i + 1, end).join('\n') });
+    }
+    i = end + 1;
   }
   return blocks;
+}
+
+/**
+ * The answer with each block that names a known file re-fenced with backticks longer than any run
+ * inside it, so markdown shows the whole file as one block instead of breaking at its inner fences.
+ */
+export function refence(markdown, known) {
+  if (!known.size || !markdown) return markdown;
+  const blocks = fileBlocks(markdown, known);
+  if (!blocks.length) return markdown;
+  const lines = markdown.split('\n');
+  blocks.forEach((b) => {
+    const longest = Math.max(0, ...(b.content.match(/`+/g) || []).map((run) => run.length));
+    const fence = '`'.repeat(Math.max(3, longest + 1));
+    lines[b.start] = `${fence}${b.info}`;
+    if (b.end < lines.length) lines[b.end] = fence;
+    else lines.push(fence);
+  });
+  return lines.join('\n');
 }
 
 /**
@@ -54,10 +133,7 @@ const withNewline = (text) => (text.endsWith('\n') ? text : `${text}\n`);
 export function changedFiles(markdown, known) {
   if (!known.size) return [];
   const byPath = new Map();
-  codeBlocks(markdown).forEach((block) => {
-    const path = pathFor(block.info, known);
-    if (path) byPath.set(path, block.content);
-  });
+  fileBlocks(markdown, known).forEach((block) => byPath.set(block.path, block.content));
   return [...byPath.entries()]
     .map(([path, after]) => ({
       path,

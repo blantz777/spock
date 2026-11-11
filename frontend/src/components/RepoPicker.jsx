@@ -17,7 +17,7 @@ export default function RepoPicker({ app }) {
         role="dialog"
         aria-label="Add file from repo"
         onClick={(e) => e.stopPropagation()}
-        style={{ ...S.modal, width: 560 }}
+        style={{ ...S.modal, ...S.dialogBody, width: 560 }}
       >
         <div style={S.dialogTitle}>Add file from {projectRef(project)}</div>
         <input

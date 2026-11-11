@@ -918,7 +918,7 @@ describe('file attachments', () => {
 
     const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
     expect(JSON.parse(init.body).messages).toEqual([
-      { role: 'user', content: 'review this\n\n```java A.java\nclass A { int x; }\n```\n\nIf you change any of these files, give the whole updated file in a fenced block whose info string is the language and path, as above.' },
+      { role: 'user', content: 'review this\n\n```java A.java\nclass A { int x; }\n```\n\nIf you change any of these files, give the whole updated file once, in a fenced block whose info string is the language and path, opened and closed with the same fence as above.' },
     ]);
     expect(storedConversations()[0].messages[0].files).toEqual([
       { path: 'A.java', content: 'class A { int x; }' },
@@ -926,6 +926,38 @@ describe('file attachments', () => {
     // The sent message shows the file as a chip; the composer is empty again.
     expect(container.querySelector('.sp-fade').textContent).toContain('A.java');
     expect(screen.queryByLabelText('Remove A.java')).not.toBeInTheDocument();
+  });
+
+  it('views an attached file read-only, from the composer and from a sent message', async () => {
+    vi.stubGlobal('FileReader', TextReader);
+    installFetch({ [`POST ${CHAT_URL}`]: sseRes([delta('ok')]) });
+    const { container } = await renderApp();
+    fireEvent.change(container.querySelector('input[type=file]'), {
+      target: { files: [textFile('A.java', 'class A {\n\n  int x;\n}\n'), textFile('notes.xyz', 'plain')] },
+    });
+
+    fireEvent.click(screen.getByLabelText('View A.java'));
+    let viewer = screen.getByRole('dialog', { name: 'View A.java' });
+    expect(viewer).toHaveTextContent('read-only');
+    expect(viewer).toHaveTextContent('4 lines');
+    expect(viewer.querySelectorAll('tr')).toHaveLength(4);
+    expect(viewer.querySelector('.hljs-keyword')).not.toBeNull(); // highlighted as Java
+    fireEvent.keyDown(viewer, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('View notes.xyz')); // unknown extension: plain text
+    viewer = screen.getByRole('dialog', { name: 'View notes.xyz' });
+    expect(viewer).toHaveTextContent('1 line');
+    fireEvent.keyDown(viewer, { key: 'a' }); // other keys leave it open
+    fireEvent.click(within(viewer).getByText('Close'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Send'));
+    await flush();
+    fireEvent.click(within(container.querySelector('.sp-fade')).getByLabelText('View A.java'));
+    viewer = screen.getByRole('dialog', { name: 'View A.java' });
+    fireEvent.click(viewer.parentElement); // the backdrop closes it
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('a file alone can be sent and titles the chat', async () => {
@@ -938,7 +970,7 @@ describe('file attachments', () => {
     fireEvent.click(screen.getByTitle('Send'));
     await flush();
     const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
-    expect(JSON.parse(init.body).messages[0].content).toBe('```markdown notes.md\n# Notes\n```\n\nIf you change any of these files, give the whole updated file in a fenced block whose info string is the language and path, as above.');
+    expect(JSON.parse(init.body).messages[0].content).toBe('```markdown notes.md\n# Notes\n```\n\nIf you change any of these files, give the whole updated file once, in a fenced block whose info string is the language and path, opened and closed with the same fence as above.');
     expect(storedConversations()[0].title).toBe('notes.md');
   });
 
@@ -1028,7 +1060,7 @@ describe('file attachments', () => {
     fireEvent.click(screen.getByText('Save & submit'));
     await flush();
     const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
-    expect(JSON.parse(init.body).messages[0].content).toBe('check\n\n```java A.java\nx\n```\n\nIf you change any of these files, give the whole updated file in a fenced block whose info string is the language and path, as above.');
+    expect(JSON.parse(init.body).messages[0].content).toBe('check\n\n```java A.java\nx\n```\n\nIf you change any of these files, give the whole updated file once, in a fenced block whose info string is the language and path, opened and closed with the same fence as above.');
   });
 });
 
@@ -1065,6 +1097,9 @@ describe('project workspaces', () => {
     await flush();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('A.java')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('View src/A.java'));
+    expect(screen.getByRole('dialog', { name: 'View src/A.java' })).toHaveTextContent('b10b');
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Close'));
 
     type('explain');
     fireEvent.click(screen.getByTitle('Send'));

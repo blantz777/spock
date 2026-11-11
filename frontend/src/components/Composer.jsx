@@ -60,7 +60,7 @@ export default function Composer({ app }) {
 
         {draftFiles.length > 0 && (
           <div style={{ marginBottom: 9 }}>
-            <FileChips files={draftFiles} onRemove={app.removeDraftFile} />
+            <FileChips files={draftFiles} onRemove={app.removeDraftFile} onView={app.viewFile} />
           </div>
         )}
         {fileChars > CONTEXT_WARN_CHARS && (

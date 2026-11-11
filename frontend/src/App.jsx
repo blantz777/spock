@@ -21,6 +21,7 @@ import DeleteConfirm from './components/DeleteConfirm.jsx';
 import Settings from './components/Settings.jsx';
 import ProjectMenu from './components/ProjectMenu.jsx';
 import RepoPicker from './components/RepoPicker.jsx';
+import FileViewer from './components/FileViewer.jsx';
 import {
   chatRequest,
   chunkDelta,
@@ -61,6 +62,7 @@ export default class App extends React.Component {
     fileNotice: '',
     // Project workspaces: the project for a chat not started yet, and the two pickers.
     draftProject: null,
+    viewingFile: null, // { path, content, blob? } shown read-only
     projectMenu: null, // { repos, repo, branch, error } while open
     repoPicker: null, // { files, filter, loading, error } while open
     streaming: false,
@@ -579,6 +581,10 @@ export default class App extends React.Component {
   discardBranch = async (branch) =>
     repoJson(await fetch(...discardRequest(this.currentProject(), branch)));
 
+  viewFile = (file) => this.setState({ viewingFile: file });
+
+  closeFileViewer = () => this.setState({ viewingFile: null });
+
   removeDraftFile = (index) =>
     this.setState((st) => ({ draftFiles: st.draftFiles.filter((_, i) => i !== index) }));
 
@@ -974,6 +980,9 @@ export default class App extends React.Component {
         {showModelMenu && <ModelMenu app={this} />}
         {this.state.projectMenu && <ProjectMenu app={this} />}
         {this.state.repoPicker && <RepoPicker app={this} />}
+        {this.state.viewingFile && (
+          <FileViewer file={this.state.viewingFile} onClose={this.closeFileViewer} />
+        )}
         {showSettings && <Settings app={this} />}
         {this.state.pendingDelete && <DeleteConfirm app={this} />}
       </div>

@@ -83,8 +83,8 @@ export function fileBlock({ path, content }) {
  * a diff (see diffs.js).
  */
 export const CHANGE_FORMAT_NOTE =
-  'If you change any of these files, give the whole updated file in a fenced block whose info ' +
-  'string is the language and path, as above.';
+  'If you change any of these files, give the whole updated file once, in a fenced block whose ' +
+  'info string is the language and path, opened and closed with the same fence as above.';
 
 /**
  * A user message's text as sent: what was typed, then each attached file as a fenced block, then
