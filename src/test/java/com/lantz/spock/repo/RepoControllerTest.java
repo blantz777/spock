@@ -1,0 +1,89 @@
+package com.lantz.spock.repo;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+
+@DisplayName("RepoController")
+class RepoControllerTest {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+  private final RouterMcpClient mcp = mock(RouterMcpClient.class);
+  private final RepoController controller = new RepoController(mcp, 900);
+
+  @Test
+  @DisplayName("passes git-agent's answers through; an error object is a 400")
+  void answers() throws Exception {
+    when(mcp.callJson("git_ls_tree", JSON.createObjectNode()))
+        .thenReturn(JSON.readTree("{\"repos\":[\"spock\"]}"));
+    when(mcp.callJson("git_ls_tree", JSON.createObjectNode().put("ref", "spock:master")))
+        .thenReturn(JSON.readTree("{\"files\":[\"a\"]}"));
+    when(mcp.callJson(eq("git_cat_file"), eq(JSON.createObjectNode().put("ref", "spock:master:x"))))
+        .thenReturn(JSON.readTree("{\"error\":\"No file x\"}"));
+    assertAll(
+        () -> assertEquals("spock", controller.repos().getBody().path("repos").get(0).asText()),
+        () -> assertEquals(HttpStatus.OK, controller.files("spock:master").getStatusCode()),
+        () ->
+            assertEquals(
+                HttpStatus.BAD_REQUEST, controller.file("spock:master:x").getStatusCode()));
+  }
+
+  @Test
+  @DisplayName("a router failure is a 502 with its message")
+  void routerDown() {
+    when(mcp.callJson(eq("git_cat_file"), eq(JSON.createObjectNode().put("ref", "a:b:c"))))
+        .thenThrow(new RouterMcpClient.RouterMcpException("unreachable"));
+    var response = controller.file("a:b:c");
+    assertEquals(HttpStatus.BAD_GATEWAY, response.getStatusCode());
+    assertEquals("unreachable", response.getBody().path("error").asText());
+  }
+
+  @Test
+  @DisplayName("apply forwards ref, files (as a JSON string) and message with the long timeout")
+  void apply() throws Exception {
+    final var args =
+        JSON.createObjectNode()
+            .put("ref", "spock:master")
+            .put("files", "[{\"path\":\"a\",\"content\":\"x\",\"base\":\"b\"}]")
+            .put("message", "m");
+    when(mcp.callJson(eq("git_apply_files"), eq(args), eq(java.time.Duration.ofSeconds(900))))
+        .thenReturn(JSON.readTree("{\"branch\":\"git-agent/apply/master/1\"}"));
+    final var body =
+        JSON.readTree(
+            "{\"ref\":\"spock:master\",\"files\":[{\"path\":\"a\",\"content\":\"x\",\"base\":\"b\"}],\"message\":\"m\"}");
+    final var ok = controller.apply(body);
+    assertEquals(HttpStatus.OK, ok.getStatusCode());
+    assertEquals("git-agent/apply/master/1", ok.getBody().path("branch").asText());
+  }
+
+  @Test
+  @DisplayName("an apply conflict is a 409; other errors stay 400")
+  void applyConflict() throws Exception {
+    when(mcp.callJson(
+            eq("git_apply_files"),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any()))
+        .thenReturn(JSON.readTree("{\"error\":\"Changed\",\"conflicts\":[\"a\"]}"))
+        .thenReturn(JSON.readTree("{\"error\":\"No changes\"}"));
+    assertEquals(
+        HttpStatus.CONFLICT, controller.apply(JSON.readTree("{\"ref\":\"a:b\"}")).getStatusCode());
+    assertEquals(HttpStatus.BAD_REQUEST, controller.apply(JSON.readTree("{}")).getStatusCode());
+  }
+
+  @Test
+  @DisplayName("discard forwards the ref to git_push_delete")
+  void discard() throws Exception {
+    when(mcp.callJson(
+            "git_push_delete", JSON.createObjectNode().put("ref", "spock:git-agent/a/m/1")))
+        .thenReturn(JSON.readTree("{\"deleted\":true}"));
+    final var out = controller.discard(JSON.readTree("{\"ref\":\"spock:git-agent/a/m/1\"}"));
+    assertEquals(HttpStatus.OK, out.getStatusCode());
+    assertTrue(out.getBody().path("deleted").asBoolean());
+  }
+}

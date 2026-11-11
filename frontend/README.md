@@ -65,24 +65,56 @@ A locked-down custom endpoint may need a small reverse proxy that adds CORS head
 Your API key never leaves the browser except in the `Authorization` header sent to the
 provider you configured.
 
+## Coding: files, diffs, projects, apply
+
+- **File attachments.** The + button takes images and text files. A text file (up to 200 KB, no
+  binary) shows as a chip and is sent as a fenced block labeled with its path
+  (`` ```java src/A.java ``), followed by a note asking the model to return a changed file the
+  same way, whole. Past 80 KB of attached text the composer warns that the model may not read it
+  all. Files are saved with the conversation (`files` on a message).
+- **Side-by-side diffs.** When an answer has a code block labeled with the path of a file attached
+  earlier in the chat (or with just its name, when only one attached path has that name), a
+  "Changed files" panel lists it with +/− counts and a Diff toggle (`src/diffs.js`, jsdiff; far
+  unchanged lines folded).
+- **Projects.** The header's project button picks a repo and branch git-agent knows (`/api/repos`).
+  The chat then sends `metadata.project` to the cluster router (which limits code context to that
+  repo; other providers don't get the field), and the composer's "Repo file" button attaches a
+  file read from that branch through git-agent (`/api/repo/files`, `/api/repo/file`), keeping its
+  blob id. A chat not started yet keeps the choice until its first message.
+- **Apply to branch.** In a project, the Changed files panel commits all of an answer's changed
+  files to a new `git-agent/apply/<branch>/<run>` branch (`POST /api/repo/apply` → git-agent's
+  `git_apply_files`). It needs every file attached from the repo: git-agent refuses (409, shown
+  inline) when a file changed on the branch since it was read. The build check's result, and its
+  output when it didn't pass, are shown under the panel. Merge the branch yourself; **Discard
+  branch** next to the result deletes it (`POST /api/repo/discard` → git-agent's
+  `git_push_delete`, which only deletes `git-agent/…` branches). git-agent also deletes, every
+  night, the `git-agent/…` branches already merged into the branch they came from.
+
 ## Project layout
 
 ```
-index.html            entry document + Google Fonts
-public/spock-logo.png  logo (sidebar, empty state, favicon)
-src/main.jsx          React root
-src/App.jsx           the app — state, streaming, all UI
-src/chatApi.js        request building / response parsing (chat API + conversation API)
-src/markdown.js       marked + DOMPurify rendering
-src/promptHistory.js  arrow-key prompt history
-src/storage.js        best-effort localStorage helpers
-src/providers.js      provider presets, defaults, formatters
-src/styles.css        markdown/code theme, scrollbars, animations, hover states
-test/                 Vitest tests
+index.html                 entry document + Google Fonts
+public/spock-logo.png      logo (sidebar, empty state, favicon)
+src/main.jsx               React root
+src/App.jsx                the app — state, handlers, streaming, page layout
+src/components/*.jsx       Sidebar, EmptyState, UserMessage, AssistantMessage, Composer, ModelMenu,
+                           DeleteConfirm, Settings, FileChips, ChangedFiles (+ SideBySideDiff),
+                           ProjectMenu, RepoPicker
+src/styles.js              inline styles shared by App and the components
+src/attachments.js         file limits, fence language, files → fenced blocks
+src/diffs.js               changed files in an answer, side-by-side rows
+src/chatApi.js             request building / response parsing (chat, conversation and repo APIs)
+src/markdown.js            marked + DOMPurify rendering
+src/promptHistory.js       arrow-key prompt history
+src/storage.js             best-effort localStorage helpers
+src/providers.js           provider presets, defaults, formatters
+src/styles.css             markdown/code theme, scrollbars, animations, hover states
+test/                      Vitest tests
 ```
 
-`App.jsx` is one class component. Its regions are commented: lifecycle, helpers,
-navigation, composer, streaming, settings & model, renders.
+`App.jsx` is one class component holding all state and handlers; each component receives the App
+instance (`app`) and renders from `app.state`. Its regions are commented: lifecycle, helpers,
+navigation, composer, projects, streaming, settings & model.
 
 ## Behavior options
 

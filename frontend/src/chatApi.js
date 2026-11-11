@@ -1,6 +1,9 @@
 // Request building and response parsing for the OpenAI-compatible chat API and the Spock
 // conversation API. No fetching here: App owns the requests and their lifecycle.
 
+import { withFiles } from './attachments.js';
+import { isClusterProvider } from './providers.js';
+
 /** The base URL without trailing slashes. */
 export function trimBaseUrl(baseUrl) {
   return baseUrl.replace(/\/+$/, '');
@@ -21,22 +24,28 @@ export function buildMessages(conv, systemPrompt) {
   const head = system ? [{ role: 'system', content: system }] : [];
   return head.concat(
     conv.messages.slice(0, -1).map((m) => {
+      const text = m.role === 'user' ? withFiles(m.content, m.files) : m.content;
       if (m.role === 'user' && m.images?.length) {
         return {
           role: 'user',
           content: [
-            { type: 'text', text: m.content },
+            { type: 'text', text },
             ...m.images.map((url) => ({ type: 'image_url', image_url: { url } })),
           ],
         };
       }
-      return { role: m.role, content: m.content };
+      return { role: m.role, content: text };
     }),
   );
 }
 
 /** The streaming chat-completions request: [url, fetch init]. */
 export function chatRequest({ settings, conv, systemPrompt, temperature, signal }) {
+  // The router limits code context to a project's repo; other providers don't get the field.
+  const metadata =
+    conv.project && isClusterProvider(settings.provider)
+      ? { metadata: { project: conv.project.repo } }
+      : {};
   return [
     `${trimBaseUrl(settings.baseUrl)}/chat/completions`,
     {
@@ -49,6 +58,7 @@ export function chatRequest({ settings, conv, systemPrompt, temperature, signal 
         temperature: temperature ?? 0.7,
         stream: true,
         stream_options: { include_usage: true },
+        ...metadata,
       }),
     },
   ];
@@ -130,7 +140,21 @@ export async function readSseStream(body, onEvent) {
  * client-only UI state such as {@code pending} or {@code duration}.
  */
 export function toPersistableMessages(messages) {
-  return messages.map(({ role, content, images }) => ({ role, content, images: images || [] }));
+  return messages.map(({ role, content, images, files }) => ({
+    role,
+    content,
+    images: images || [],
+    files: files || [],
+  }));
+}
+
+/** The PUT body that saves a conversation: title, messages and (when set) its project. */
+export function conversationBody(conv) {
+  return {
+    title: conv.title,
+    messages: toPersistableMessages(conv.messages),
+    ...(conv.project ? { project: conv.project } : {}),
+  };
 }
 
 /** The client's conversation list from {@code GET /api/conversations}, or null if not a list. */
@@ -141,6 +165,7 @@ export function fromRemoteConversations(remote) {
     title: r.title,
     messages: r.messages || [],
     updatedAt: r.updatedAt || 0,
+    ...(r.project ? { project: r.project } : {}),
   }));
 }
 
@@ -161,4 +186,64 @@ export function mergeConversations(local, remote) {
 /** The path of one conversation in the conversation API. */
 export function conversationPath(id) {
   return `/api/conversations/${encodeURIComponent(id)}`;
+}
+
+// Project workspaces: git-agent's read tools, through Spock's server and the router's MCP endpoint.
+
+/** {@code repo:branch[:path]} for a project and an optional path. */
+export function projectRef(project, path = '') {
+  return `${project.repo}:${project.branch}${path ? `:${path}` : ''}`;
+}
+
+/** The URL listing the repos git-agent knows. */
+export const REPOS_PATH = '/api/repos';
+
+/** The URL listing a project's files. */
+export function repoFilesPath(project) {
+  return `/api/repo/files?ref=${encodeURIComponent(projectRef(project))}`;
+}
+
+/** The URL reading one file of a project. */
+export function repoFilePath(project, path) {
+  return `/api/repo/file?ref=${encodeURIComponent(projectRef(project, path))}`;
+}
+
+/** The JSON body of a repo response, or an Error carrying its {error} message. */
+export async function repoJson(response) {
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || body.error) {
+    throw new Error(body.error || `${response.status} ${response.statusText}`);
+  }
+  return body;
+}
+
+/**
+ * The request that commits reviewed files to a new proposal branch (git-agent's git_apply_files):
+ * each changed file's whole new content and the blob id it was read at.
+ */
+export function applyRequest(project, files, message) {
+  return [
+    '/api/repo/apply',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ref: projectRef(project),
+        files: files.map((f) => ({ path: f.path, content: f.after, base: f.blob })),
+        message,
+      }),
+    },
+  ];
+}
+
+/** The request that deletes a proposal branch an apply pushed (git-agent's git_push_delete). */
+export function discardRequest(project, branch) {
+  return [
+    '/api/repo/discard',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: `${project.repo}:${branch}` }),
+    },
+  ];
 }

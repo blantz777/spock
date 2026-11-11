@@ -170,8 +170,8 @@ describe('startup', () => {
     expect(JSON.parse(init.body)).toEqual({
       title: 'Local A',
       messages: [
-        { role: 'user', content: 'qa', images: [] },
-        { role: 'assistant', content: 'aa', images: [] },
+        { role: 'user', content: 'qa', images: [], files: [] },
+        { role: 'assistant', content: 'aa', images: [], files: [] },
       ],
     });
     // The failed upload stays local.
@@ -479,8 +479,8 @@ describe('sending and streaming', () => {
     expect(JSON.parse(puts[0][1].body)).toEqual({
       title: 'Hi Spock',
       messages: [
-        { role: 'user', content: 'Hi Spock', images: [] },
-        { role: 'assistant', content: 'Hello **there**', images: [] },
+        { role: 'user', content: 'Hi Spock', images: [], files: [] },
+        { role: 'assistant', content: 'Hello **there**', images: [], files: [] },
       ],
     });
     expect(JSON.parse(localStorage.getItem('spock.promptHistory'))).toEqual(['Hi Spock']);
@@ -844,7 +844,7 @@ describe('images', () => {
     const fetchMock = installFetch({ [`POST ${CHAT_URL}`]: sseRes([delta('I see it')]) });
     const { container } = await renderApp();
 
-    fireEvent.click(screen.getByTitle('Attach image'));
+    fireEvent.click(screen.getByTitle('Attach image or file'));
     const fileInput = container.querySelector('input[type=file]');
     const files = [
       new File(['a'], 'a.png', { type: 'image/png' }),
@@ -875,6 +875,405 @@ describe('images', () => {
     // An image-only first message titles the chat "Image".
     expect(storedConversations()[0].title).toBe('Image');
     expect(within(document.querySelector('aside')).getByText('Image')).toBeInTheDocument();
+  });
+});
+
+describe('file attachments', () => {
+  /** Reads images as data URLs and anything else as the File's text, synchronously. */
+  class TextReader {
+    readAsDataURL(file) {
+      this.result = `data:${file.type};base64,${file.name}`;
+      this.onload();
+    }
+    readAsText(file) {
+      this.result = file.text;
+      this.onload();
+    }
+  }
+  const textFile = (name, text, size = text.length) => {
+    const f = new File([text], name, { type: '' });
+    Object.defineProperty(f, 'text', { value: text });
+    Object.defineProperty(f, 'size', { value: size });
+    return f;
+  };
+
+  it('attaches text files as chips and sends them as fenced blocks labeled with the path', async () => {
+    vi.stubGlobal('FileReader', TextReader);
+    const fetchMock = installFetch({ [`POST ${CHAT_URL}`]: sseRes([delta('Looks fine')]) });
+    const { container } = await renderApp();
+    const fileInput = container.querySelector('input[type=file]');
+
+    fireEvent.change(fileInput, {
+      target: { files: [textFile('A.java', 'class A {}'), textFile('b.py', 'x = 1\n')] },
+    });
+    expect(screen.getByText('A.java')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Remove b.py'));
+    expect(screen.queryByText('b.py')).not.toBeInTheDocument();
+    // Re-attaching a file with the same name replaces it.
+    fireEvent.change(fileInput, { target: { files: [textFile('A.java', 'class A { int x; }')] } });
+
+    type('review this');
+    fireEvent.click(screen.getByTitle('Send'));
+    await flush();
+
+    const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
+    expect(JSON.parse(init.body).messages).toEqual([
+      { role: 'user', content: 'review this\n\n```java A.java\nclass A { int x; }\n```\n\nIf you change any of these files, give the whole updated file in a fenced block whose info string is the language and path, as above.' },
+    ]);
+    expect(storedConversations()[0].messages[0].files).toEqual([
+      { path: 'A.java', content: 'class A { int x; }' },
+    ]);
+    // The sent message shows the file as a chip; the composer is empty again.
+    expect(container.querySelector('.sp-fade').textContent).toContain('A.java');
+    expect(screen.queryByLabelText('Remove A.java')).not.toBeInTheDocument();
+  });
+
+  it('a file alone can be sent and titles the chat', async () => {
+    vi.stubGlobal('FileReader', TextReader);
+    const fetchMock = installFetch({ [`POST ${CHAT_URL}`]: sseRes([delta('ok')]) });
+    const { container } = await renderApp();
+    fireEvent.change(container.querySelector('input[type=file]'), {
+      target: { files: [textFile('notes.md', '# Notes')] },
+    });
+    fireEvent.click(screen.getByTitle('Send'));
+    await flush();
+    const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
+    expect(JSON.parse(init.body).messages[0].content).toBe('```markdown notes.md\n# Notes\n```\n\nIf you change any of these files, give the whole updated file in a fenced block whose info string is the language and path, as above.');
+    expect(storedConversations()[0].title).toBe('notes.md');
+  });
+
+  it('refuses binary and oversized files with a notice, and warns past the context size', async () => {
+    vi.stubGlobal('FileReader', TextReader);
+    installFetch();
+    const { container } = await renderApp();
+    const fileInput = container.querySelector('input[type=file]');
+
+    fireEvent.change(fileInput, { target: { files: [textFile('lib.jar', 'PK\u0000\u0001')] } });
+    expect(screen.getByRole('status')).toHaveTextContent("lib.jar looks like a binary file");
+
+    fireEvent.change(fileInput, { target: { files: [textFile('big.log', 'x', 300_000)] } });
+    expect(screen.getByRole('status')).toHaveTextContent('big.log is too large to attach (300.0 KB');
+
+    fireEvent.change(fileInput, {
+      target: { files: [textFile('one.txt', 'a'.repeat(50_000)), textFile('two.txt', 'b'.repeat(40_000))] },
+    });
+    expect(screen.getByText(/Attached files total 90.0 KB/)).toBeInTheDocument();
+  });
+
+  it('shows a changed attached file with counts and a side-by-side diff', async () => {
+    saveConversations([
+      conv('c1', 'Chat', [
+        {
+          role: 'user',
+          content: 'add a field',
+          images: [],
+          files: [{ path: 'src/A.java', content: 'class A {\n}\n' }],
+        },
+        {
+          role: 'assistant',
+          content: 'Here:\n```java src/A.java\nclass A {\n  int x;\n}\n```',
+          images: [],
+        },
+      ]),
+    ]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    const { container } = await renderApp();
+    fireEvent.click(screen.getByText('Chat'));
+
+    expect(screen.getByText('Changed files')).toBeInTheDocument();
+    expect(screen.getByText('+1')).toBeInTheDocument();
+    expect(screen.getByText('−0')).toBeInTheDocument();
+    expect(container.querySelector('table')).toBeNull();
+
+    fireEvent.click(screen.getByText('Diff'));
+    const added = container.querySelector('tr[data-kind="add"]');
+    expect(added.textContent).toContain('int x;');
+    expect(container.querySelectorAll('tr[data-kind="same"]')).toHaveLength(2);
+
+    fireEvent.click(screen.getByText('Hide diff'));
+    expect(container.querySelector('table')).toBeNull();
+  });
+
+  it('folds long unchanged stretches in the diff', async () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `line ${i}`);
+    const after = [...lines.slice(0, 10), 'changed', ...lines.slice(11)];
+    saveConversations([
+      conv('c1', 'Long', [
+        { role: 'user', content: 'x', images: [], files: [{ path: 'f.txt', content: lines.join('\n') }] },
+        { role: 'assistant', content: '```text f.txt\n' + after.join('\n') + '\n```', images: [] },
+      ]),
+    ]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    await renderApp();
+    fireEvent.click(screen.getByText('Long'));
+    fireEvent.click(screen.getByText('Diff'));
+    expect(screen.getByText('⋯ 7 unchanged lines')).toBeInTheDocument();
+    expect(screen.getByText('⋯ 6 unchanged lines')).toBeInTheDocument();
+  });
+
+  it('editing a message keeps its files', async () => {
+    saveConversations([
+      conv('c1', 'Chat', [
+        { role: 'user', content: 'check', images: [], files: [{ path: 'A.java', content: 'x' }] },
+        { role: 'assistant', content: 'done', images: [] },
+      ]),
+    ]);
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: sseRes([delta('again')]),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Chat'));
+    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByText('Save & submit'));
+    await flush();
+    const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
+    expect(JSON.parse(init.body).messages[0].content).toBe('check\n\n```java A.java\nx\n```\n\nIf you change any of these files, give the whole updated file in a fenced block whose info string is the language and path, as above.');
+  });
+});
+
+describe('project workspaces', () => {
+  const FILES = '/api/repo/files?ref=' + encodeURIComponent('spock:main');
+  const FILE = '/api/repo/file?ref=' + encodeURIComponent('spock:main:src/A.java');
+
+  it('chooses a project, attaches a repo file and sends metadata.project', async () => {
+    const fetchMock = installFetch({
+      '/api/repos': jsonRes({ repos: ['Ai-router', 'spock'] }),
+      [FILES]: jsonRes({ files: ['README.md', 'src/A.java', 'src/B.java'], truncated: false }),
+      [FILE]: jsonRes({ path: 'src/A.java', blob: 'b10b', content: 'class A {}\n' }),
+      [`POST ${CHAT_URL}`]: sseRes([delta('ok')]),
+    });
+    await renderApp();
+    expect(screen.queryByTitle('Add file from repo')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('No project'));
+    await flush();
+    const dialog = screen.getByRole('dialog', { name: 'Project' });
+    fireEvent.change(within(dialog).getByLabelText('Repository'), { target: { value: 'spock' } });
+    fireEvent.change(within(dialog).getByLabelText('Branch'), { target: { value: ' main ' } });
+    fireEvent.click(within(dialog).getByText('Use project'));
+    expect(screen.getByText('spock:main')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Add file from repo'));
+    await flush();
+    const picker = screen.getByRole('dialog', { name: 'Add file from repo' });
+    fireEvent.change(within(picker).getByPlaceholderText('Filter by path…'), {
+      target: { value: 'a.java' },
+    });
+    expect(within(picker).queryByText('src/B.java')).not.toBeInTheDocument();
+    fireEvent.click(within(picker).getByText('src/A.java'));
+    await flush();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('A.java')).toBeInTheDocument();
+
+    type('explain');
+    fireEvent.click(screen.getByTitle('Send'));
+    await flush();
+    const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
+    const body = JSON.parse(init.body);
+    expect(body.metadata).toEqual({ project: 'spock' });
+    expect(body.messages[0].content).toContain('```java src/A.java\nclass A {}\n```');
+    const saved = storedConversations()[0];
+    expect(saved.project).toEqual({ repo: 'spock', branch: 'main' });
+    expect(saved.messages[0].files).toEqual([
+      { path: 'src/A.java', content: 'class A {}\n', blob: 'b10b' },
+    ]);
+    const [put] = fetchMock.mock.calls.filter(([, i = {}]) => i.method === 'PUT');
+    expect(JSON.parse(put[1].body).project).toEqual({ repo: 'spock', branch: 'main' });
+  });
+
+  it('sets and clears the project of an existing chat', async () => {
+    saveConversations([conv('c1', 'Chat', exchange('q', 'a'))]);
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      '/api/repos': jsonRes({ repos: ['spock'] }),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Chat'));
+    fireEvent.click(screen.getByText('No project'));
+    await flush();
+    let dialog = screen.getByRole('dialog', { name: 'Project' });
+    fireEvent.change(within(dialog).getByLabelText('Repository'), { target: { value: 'spock' } });
+    fireEvent.change(within(dialog).getByLabelText('Branch'), { target: { value: ' ' } });
+    fireEvent.click(within(dialog).getByText('Use project'));
+    expect(storedConversations()[0].project).toEqual({ repo: 'spock', branch: 'master' });
+    expect(fetchMock.mock.calls.some(([u, i = {}]) => u === '/api/conversations/c1' && i.method === 'PUT')).toBe(true);
+
+    fireEvent.click(screen.getByText('spock:master'));
+    await flush();
+    dialog = screen.getByRole('dialog', { name: 'Project' });
+    expect(within(dialog).getByLabelText('Branch')).toHaveValue('master');
+    fireEvent.click(within(dialog).getByText('No project'));
+    expect(storedConversations()[0].project).toBeNull();
+
+    // Cancel and the scrim close the menu without changes.
+    fireEvent.click(screen.getByText('No project'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Project' })).getByText('Cancel'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows repo errors, long and truncated listings, and empty matches', async () => {
+    const many = Array.from({ length: 250 }, (_, i) => `f${i}.txt`);
+    let reposFail = true;
+    installFetch({
+      '/api/repos': () =>
+        reposFail
+          ? jsonRes({ error: 'The router answered 502' }, { ok: false, status: 502 })
+          : jsonRes({ repos: ['spock'] }),
+      [FILES]: jsonRes({ files: many, truncated: true }),
+      ['/api/repo/file?ref=' + encodeURIComponent('spock:main:f1.txt')]: jsonRes(
+        { error: 'f1.txt is a binary file' },
+        { ok: false, status: 400 },
+      ),
+    });
+    const { container } = await renderApp();
+
+    fireEvent.click(screen.getByText('No project'));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('The router answered 502');
+    fireEvent.click(container.querySelector('[role=dialog]').parentElement);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    reposFail = false;
+    fireEvent.click(screen.getByText('No project'));
+    await flush();
+    const dialog = screen.getByRole('dialog', { name: 'Project' });
+    fireEvent.change(within(dialog).getByLabelText('Repository'), { target: { value: 'spock' } });
+    fireEvent.change(within(dialog).getByLabelText('Branch'), { target: { value: 'main' } });
+    fireEvent.click(within(dialog).getByText('Use project'));
+
+    fireEvent.click(screen.getByTitle('Add file from repo'));
+    await flush();
+    const picker = screen.getByRole('dialog', { name: 'Add file from repo' });
+    expect(within(picker).getAllByRole('button')).toHaveLength(200);
+    expect(picker).toHaveTextContent('Showing 200 of 250.');
+    expect(picker).toHaveTextContent('The branch has more files than were listed.');
+    fireEvent.click(within(picker).getByText('f1.txt'));
+    await flush();
+    expect(within(picker).getByRole('alert')).toHaveTextContent('f1.txt is a binary file');
+    fireEvent.change(within(picker).getByPlaceholderText('Filter by path…'), {
+      target: { value: 'nothing-like-this' },
+    });
+    expect(picker).toHaveTextContent('No matching files.');
+    fireEvent.click(picker.parentElement);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a failed file listing shows its error', async () => {
+    installFetch({
+      '/api/repos': jsonRes({ repos: ['spock'] }),
+      [FILES]: () => Promise.reject(new Error('network down')),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('No project'));
+    await flush();
+    const dialog = screen.getByRole('dialog', { name: 'Project' });
+    fireEvent.change(within(dialog).getByLabelText('Repository'), { target: { value: 'spock' } });
+    fireEvent.change(within(dialog).getByLabelText('Branch'), { target: { value: 'main' } });
+    fireEvent.click(within(dialog).getByText('Use project'));
+    fireEvent.click(screen.getByTitle('Add file from repo'));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('network down');
+  });
+});
+
+describe('apply to branch', () => {
+  const projectConv = (files, project = { repo: 'spock', branch: 'main' }) => ({
+    ...conv('c1', 'Fix it', [
+      { role: 'user', content: 'fix', images: [], files },
+      { role: 'assistant', content: '```java src/A.java\nclass A { int x; }\n```', images: [] },
+    ]),
+    project,
+  });
+  const A = { path: 'src/A.java', content: 'class A {}\n', blob: 'b10b' };
+
+  it('commits the changed files to a proposal branch and shows the build result', async () => {
+    saveConversations([projectConv([A])]);
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      'POST /api/repo/discard': jsonRes({ branch: 'git-agent/apply/main/20261110-1', deleted: true }),
+      'POST /api/repo/apply': jsonRes({
+        branch: 'git-agent/apply/main/20261110-1',
+        commit: 'abc',
+        build: 'failed',
+        buildOutput: 'A.java:1: error',
+        files: ['src/A.java'],
+      }),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Fix it'));
+    fireEvent.click(screen.getByText('Apply to branch'));
+    expect(screen.getByText('Applying…')).toBeDisabled();
+    await flush();
+
+    const [[, init]] = callsTo(fetchMock, 'POST', '/api/repo/apply');
+    expect(JSON.parse(init.body)).toEqual({
+      ref: 'spock:main',
+      files: [{ path: 'src/A.java', content: 'class A { int x; }\n', base: 'b10b' }],
+      message: 'Apply change from Spock: Fix it',
+    });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Pushed git-agent/apply/main/20261110-1 · build FAILED');
+    expect(status).toHaveTextContent('A.java:1: error');
+
+    fireEvent.click(screen.getByText('Discard branch'));
+    expect(screen.getByText('Discarding…')).toBeDisabled();
+    await flush();
+    const [[, discard]] = callsTo(fetchMock, 'POST', '/api/repo/discard');
+    expect(JSON.parse(discard.body)).toEqual({ ref: 'spock:git-agent/apply/main/20261110-1' });
+    expect(screen.getByRole('status')).toHaveTextContent('Discarded git-agent/apply/main/20261110-1');
+    expect(screen.queryByText('Discard branch')).not.toBeInTheDocument();
+  });
+
+  it('shows a conflict, and names an unknown build state as given', async () => {
+    saveConversations([projectConv([A])]);
+    let first = true;
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      'POST /api/repo/apply': () => {
+        const res = first
+          ? jsonRes(
+              { error: 'Changed on main since you read it: src/A.java.', conflicts: ['src/A.java'] },
+              { ok: false, status: 409 },
+            )
+          : jsonRes({ branch: 'git-agent/apply/main/2', build: 'weird', files: [] });
+        first = false;
+        return res;
+      },
+      'POST /api/repo/discard': jsonRes(
+        { error: 'git server unreachable' },
+        { ok: false, status: 502 },
+      ),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Fix it'));
+    fireEvent.click(screen.getByText('Apply to branch'));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('Changed on main since you read it');
+    fireEvent.click(screen.getByText('Apply to branch'));
+    await flush();
+    expect(screen.getByRole('status')).toHaveTextContent('Pushed git-agent/apply/main/2 · weird');
+
+    // A failed discard says why and keeps the button.
+    fireEvent.click(screen.getByText('Discard branch'));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('git server unreachable');
+    expect(screen.getByText('Discard branch')).toBeInTheDocument();
+  });
+
+  it('is disabled for files not read from the repo, and absent without a project', async () => {
+    saveConversations([projectConv([{ path: 'src/A.java', content: 'class A {}\n' }])]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    const { unmount } = await renderApp();
+    fireEvent.click(screen.getByText('Fix it'));
+    expect(screen.getByText('Apply to branch')).toBeDisabled();
+    unmount();
+
+    saveConversations([projectConv([A], null)]);
+    await renderApp();
+    fireEvent.click(screen.getByText('Fix it'));
+    expect(screen.getByText('Changed files')).toBeInTheDocument();
+    expect(screen.queryByText('Apply to branch')).not.toBeInTheDocument();
   });
 });
 
@@ -994,6 +1393,7 @@ describe('message actions', () => {
       role: 'user',
       content: 'plain',
       images: [],
+      files: [],
     });
   });
 

@@ -1,6 +1,7 @@
 package com.lantz.spock.conversations;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
@@ -12,15 +13,33 @@ import java.util.List;
  * @param messages the full message history; empty (never {@code null})
  * @param updatedAt epoch-millis timestamp, stamped by the server on every save or rename — never
  *     trusted from the client
+ * @param project the repo and branch the conversation works in, or {@code null}
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record ConversationRecord(
-    String id, String title, List<ConversationMessage> messages, long updatedAt) {
+    String id, String title, List<ConversationMessage> messages, long updatedAt, Project project) {
 
   /** Defaults a {@code null} {@code messages} list to empty and makes it unmodifiable. */
   public ConversationRecord {
     // NOPMD - UnusedAssignment: this reassignment is what populates the record component in a
     // compact constructor; PMD 7.3.0 doesn't recognize that idiom.
     messages = messages == null ? List.of() : List.copyOf(messages); // NOPMD
+  }
+
+  /**
+   * A conversation without a project.
+   *
+   * @param id the conversation id
+   * @param title the title
+   * @param messages the messages
+   * @param updatedAt epoch-millis timestamp
+   */
+  public ConversationRecord(
+      final String id,
+      final String title,
+      final List<ConversationMessage> messages,
+      final long updatedAt) {
+    this(id, title, messages, updatedAt, null);
   }
 }

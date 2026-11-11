@@ -3,14 +3,24 @@ import hljs from 'highlight.js';
 import {
   PRESETS,
   DEFAULT_SETTINGS,
-  SUGGESTIONS,
-  formatDuration,
   formatUsage,
   presetBaseUrl,
 } from './providers.js';
 import { STORAGE_KEYS, readJson, readString, writeJson, writeString } from './storage.js';
 import { appendPrompt, historyEntries, historyStep, sanitizeHistory } from './promptHistory.js';
 import { markdownToHtml } from './markdown.js';
+import { S } from './styles.js';
+import { MAX_FILE_BYTES, formatSize, isText } from './attachments.js';
+import Sidebar from './components/Sidebar.jsx';
+import EmptyState from './components/EmptyState.jsx';
+import UserMessage from './components/UserMessage.jsx';
+import AssistantMessage from './components/AssistantMessage.jsx';
+import Composer from './components/Composer.jsx';
+import ModelMenu from './components/ModelMenu.jsx';
+import DeleteConfirm from './components/DeleteConfirm.jsx';
+import Settings from './components/Settings.jsx';
+import ProjectMenu from './components/ProjectMenu.jsx';
+import RepoPicker from './components/RepoPicker.jsx';
 import {
   chatRequest,
   chunkDelta,
@@ -22,187 +32,18 @@ import {
   modelsRequest,
   parseModelList,
   readSseStream,
-  toPersistableMessages,
+  conversationBody,
+  REPOS_PATH,
+  projectRef,
+  repoFilesPath,
+  repoFilePath,
+  repoJson,
+  applyRequest,
+  discardRequest,
 } from './chatApi.js';
 
 const MOBILE_BREAKPOINT = 820;
 
-const S = {
-  shell: {
-    display: 'flex',
-    height: '100vh',
-    width: '100%',
-    overflow: 'hidden',
-    background: '#f4efe6',
-    color: '#2a2521',
-    fontFamily: "'IBM Plex Sans', sans-serif",
-    fontSize: 15,
-    WebkitFontSmoothing: 'antialiased',
-  },
-  sidebarBase: {
-    background: '#fbf8f1',
-    borderRight: '1px solid #e6dfd1',
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  brandRow: { display: 'flex', alignItems: 'center', gap: 10, padding: '18px 18px 14px' },
-  brandTile: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    background: '#bd5d3a',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: '0 0 auto',
-    overflow: 'hidden',
-  },
-  brandName: {
-    fontFamily: "'Newsreader', serif",
-    fontSize: 21,
-    fontWeight: 600,
-    letterSpacing: '-0.01em',
-  },
-  newChatBtn: {
-    width: '100%',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 9,
-    padding: '10px 13px',
-    background: '#fffefb',
-    border: '1px solid #e6dfd1',
-    borderRadius: 10,
-    fontSize: 14,
-    fontWeight: 500,
-    color: '#2a2521',
-    textAlign: 'left',
-    transition: 'border-color .15s',
-  },
-  sectionLabel: {
-    fontFamily: "'IBM Plex Mono', monospace",
-    fontSize: 10,
-    letterSpacing: '0.13em',
-    textTransform: 'uppercase',
-    color: '#8a8175',
-    padding: '6px 8px 8px',
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    padding: '13px 22px',
-    borderBottom: '1px solid #ece4d5',
-    background: 'rgba(244,239,230,0.85)',
-    backdropFilter: 'blur(8px)',
-    position: 'relative',
-    zIndex: 10,
-  },
-  modelBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    padding: '7px 13px',
-    background: '#fffefb',
-    border: '1px solid #e6dfd1',
-    borderRadius: 9,
-    fontSize: 13.5,
-    fontWeight: 500,
-    color: '#2a2521',
-  },
-  mono: { fontFamily: "'IBM Plex Mono', monospace" },
-  messageColumn: {
-    maxWidth: 760,
-    margin: '0 auto',
-    padding: '30px 26px 40px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 30,
-  },
-  userBubble: {
-    maxWidth: '82%',
-    background: '#fffefb',
-    border: '1px solid #ece3d3',
-    borderRadius: '15px 15px 5px 15px',
-    padding: '12px 16px',
-    fontSize: 15,
-    lineHeight: 1.62,
-    color: '#2a2521',
-    whiteSpace: 'pre-wrap',
-    wordBreak: 'break-word',
-  },
-  speaker: {
-    fontFamily: "'IBM Plex Mono', monospace",
-    fontSize: 10.5,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase',
-    color: '#bd5d3a',
-    fontWeight: 500,
-  },
-  quietBtn: { border: 'none', background: 'none', fontSize: 12.5, color: '#8a8175', padding: 0 },
-  composerBar: {
-    display: 'flex',
-    alignItems: 'flex-end',
-    gap: 9,
-    background: '#fffefb',
-    border: '1px solid #e0d5c2',
-    borderRadius: 18,
-    padding: '9px 9px 9px 14px',
-    boxShadow: '0 4px 16px rgba(42,37,33,0.05)',
-  },
-  textarea: {
-    flex: 1,
-    border: 'none',
-    outline: 'none',
-    background: 'none',
-    resize: 'none',
-    fontSize: 15.5,
-    lineHeight: 1.55,
-    color: '#2a2521',
-    padding: '6px 0',
-    maxHeight: 200,
-    fontFamily: "'IBM Plex Sans', sans-serif",
-  },
-  fieldLabel: {
-    display: 'block',
-    fontFamily: "'IBM Plex Mono', monospace",
-    fontSize: 10.5,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
-    color: '#8a8175',
-    marginBottom: 8,
-  },
-  field: {
-    width: '100%',
-    padding: '11px 13px',
-    border: '1px solid #e0d5c2',
-    borderRadius: 10,
-    fontFamily: "'IBM Plex Mono', monospace",
-    fontSize: 13,
-    color: '#2a2521',
-    background: '#fffefb',
-    outline: 'none',
-  },
-  modalScrim: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 50,
-    background: 'rgba(42,37,33,0.4)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modal: {
-    width: 540,
-    maxWidth: '100%',
-    maxHeight: '90vh',
-    overflowY: 'auto',
-    background: '#faf6ee',
-    border: '1px solid #e6dfd1',
-    borderRadius: 18,
-    boxShadow: '0 24px 70px rgba(42,37,33,0.3)',
-  },
-};
 
 export default class App extends React.Component {
   static defaultProps = {
@@ -216,6 +57,12 @@ export default class App extends React.Component {
     activeId: null,
     input: '',
     draftImages: [],
+    draftFiles: [],
+    fileNotice: '',
+    // Project workspaces: the project for a chat not started yet, and the two pickers.
+    draftProject: null,
+    projectMenu: null, // { repos, repo, branch, error } while open
+    repoPicker: null, // { files, filter, loading, error } while open
     streaming: false,
     showSettings: false,
     settingsPrompt: false,
@@ -389,10 +236,7 @@ export default class App extends React.Component {
     fetch(conversationPath(conv.id), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: conv.title,
-        messages: toPersistableMessages(conv.messages),
-      }),
+      body: JSON.stringify(conversationBody(conv)),
     }).catch(() => {
       /* best-effort */
     });
@@ -586,20 +430,157 @@ export default class App extends React.Component {
     writeJson(STORAGE_KEYS.promptHistory, updated);
   }
 
+  // Images are sent as image parts; anything else is read as text and sent as a fenced block.
   handleFiles = (e) => {
+    this.setState({ fileNotice: '' });
     [...e.target.files].forEach((file) => {
       const reader = new FileReader();
-      reader.onload = () =>
+      if (file.type.startsWith('image/')) {
+        reader.onload = () =>
+          this.setState((st) => ({
+            draftImages: [...st.draftImages, { name: file.name, url: reader.result }],
+          }));
+        reader.readAsDataURL(file);
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        this.setState({
+          fileNotice: `${file.name} is too large to attach (${formatSize(file.size)}; the limit is ${formatSize(MAX_FILE_BYTES)}).`,
+        });
+        return;
+      }
+      reader.onload = () => {
+        const content = String(reader.result);
+        if (!isText(content)) {
+          this.setState({ fileNotice: `${file.name} looks like a binary file, so it wasn't attached.` });
+          return;
+        }
         this.setState((st) => ({
-          draftImages: [...st.draftImages, { name: file.name, url: reader.result }],
+          draftFiles: [
+            ...st.draftFiles.filter((f) => f.path !== file.name),
+            { path: file.name, content },
+          ],
         }));
-      reader.readAsDataURL(file);
+      };
+      reader.readAsText(file);
     });
     e.target.value = '';
   };
 
   removeDraftImage = (index) =>
     this.setState((st) => ({ draftImages: st.draftImages.filter((_, i) => i !== index) }));
+
+  // ---------------------------------------------------------------- projects
+
+  /** The project of the active chat, or the one chosen for a chat not started yet. */
+  currentProject() {
+    const conv = this.activeConv();
+    return conv ? conv.project || null : this.state.draftProject;
+  }
+
+  openProjectMenu = async () => {
+    const project = this.currentProject();
+    this.setState({
+      projectMenu: {
+        repos: null,
+        repo: project?.repo || '',
+        branch: project?.branch || 'master',
+        error: '',
+      },
+    });
+    try {
+      const { repos } = await repoJson(await fetch(REPOS_PATH));
+      this.setState((st) => st.projectMenu && { projectMenu: { ...st.projectMenu, repos } });
+    } catch (err) {
+      this.setState(
+        (st) => st.projectMenu && { projectMenu: { ...st.projectMenu, repos: [], error: err.message } },
+      );
+    }
+  };
+
+  closeProjectMenu = () => this.setState({ projectMenu: null });
+
+  setProjectField = (key) => (e) =>
+    this.setState((st) => ({ projectMenu: { ...st.projectMenu, [key]: e.target.value } }));
+
+  /** Applies the menu's repo and branch (or none) to the active chat, or to the next new one. */
+  applyProject = (clear = false) => {
+    const { repo, branch } = this.state.projectMenu;
+    const project = clear || !repo ? null : { repo, branch: branch.trim() || 'master' };
+    const conv = this.activeConv();
+    if (!conv) {
+      this.setState({ draftProject: project, projectMenu: null });
+      return;
+    }
+    this.setState(
+      (st) => ({
+        conversations: st.conversations.map((c) =>
+          c.id === conv.id ? { ...c, project, updatedAt: Date.now() } : c,
+        ),
+        projectMenu: null,
+      }),
+      () => {
+        this.persistConversations();
+        this.syncConversationRemote(conv.id);
+      },
+    );
+  };
+
+  openRepoPicker = async () => {
+    const project = this.currentProject();
+    if (!project) return;
+    this.setState({ repoPicker: { files: [], filter: '', loading: true, error: '' } });
+    try {
+      const { files, truncated } = await repoJson(await fetch(repoFilesPath(project)));
+      this.setState(
+        (st) => st.repoPicker && { repoPicker: { ...st.repoPicker, files, truncated, loading: false } },
+      );
+    } catch (err) {
+      this.setState(
+        (st) =>
+          st.repoPicker && { repoPicker: { ...st.repoPicker, loading: false, error: err.message } },
+      );
+    }
+  };
+
+  closeRepoPicker = () => this.setState({ repoPicker: null });
+
+  setRepoFilter = (e) =>
+    this.setState((st) => ({ repoPicker: { ...st.repoPicker, filter: e.target.value, error: '' } }));
+
+  /** Reads a file of the project's branch and attaches it, keeping its blob id for an apply. */
+  attachRepoFile = async (path) => {
+    const project = this.currentProject();
+    this.setState((st) => ({ repoPicker: { ...st.repoPicker, loading: true, error: '' } }));
+    try {
+      const { content, blob } = await repoJson(await fetch(repoFilePath(project, path)));
+      this.setState((st) => ({
+        draftFiles: [...st.draftFiles.filter((f) => f.path !== path), { path, content, blob }],
+        repoPicker: null,
+      }));
+    } catch (err) {
+      this.setState((st) => ({
+        repoPicker: { ...st.repoPicker, loading: false, error: err.message },
+      }));
+    }
+  };
+
+  /**
+   * Commits an answer's changed files to a new proposal branch of the chat's project. Resolves to
+   * git-agent's answer ({branch, commit, build, …}); rejects with its error (a conflict included).
+   */
+  applyChanges = async (files) => {
+    const conv = this.activeConv();
+    const message = `Apply change from Spock: ${conv?.title || 'chat'}`.slice(0, 120);
+    return repoJson(await fetch(...applyRequest(this.currentProject(), files, message)));
+  };
+
+  /** Deletes a proposal branch an apply pushed. Resolves to {branch, deleted}; rejects on error. */
+  discardBranch = async (branch) =>
+    repoJson(await fetch(...discardRequest(this.currentProject(), branch)));
+
+  removeDraftFile = (index) =>
+    this.setState((st) => ({ draftFiles: st.draftFiles.filter((_, i) => i !== index) }));
 
   useSuggestion = (text) =>
     this.setState({ input: text }, () => {
@@ -611,7 +592,10 @@ export default class App extends React.Component {
 
   send = () => {
     const text = this.state.input.trim();
-    if ((!text && this.state.draftImages.length === 0) || this.state.streaming) return;
+    const { draftImages, draftFiles } = this.state;
+    if ((!text && draftImages.length === 0 && draftFiles.length === 0) || this.state.streaming) {
+      return;
+    }
 
     // Not connected yet — collect provider details, then resume this send.
     if (!this.isConfigured()) {
@@ -621,15 +605,28 @@ export default class App extends React.Component {
 
     this.recordPrompt(text);
     const existing = this.activeConv();
-    const conv = existing || { id: `c${Date.now()}`, title: '', messages: [] };
+    const conv = existing || {
+      id: `c${Date.now()}`,
+      title: '',
+      messages: [],
+      ...(this.state.draftProject ? { project: this.state.draftProject } : {}),
+    };
     const nextConv = {
       ...conv,
-      // A first message titles the chat; sending needs text or an image, so no text means image.
-      title: conv.messages.length === 0 ? (text || 'Image').slice(0, 44) : conv.title,
+      // A first message titles the chat; without text, the first file's name or "Image".
+      title:
+        conv.messages.length === 0
+          ? (text || draftFiles[0]?.path || 'Image').slice(0, 44)
+          : conv.title,
       updatedAt: Date.now(),
       messages: [
         ...conv.messages,
-        { role: 'user', content: text, images: this.state.draftImages.map((i) => i.url) },
+        {
+          role: 'user',
+          content: text,
+          images: draftImages.map((i) => i.url),
+          files: draftFiles,
+        },
         { role: 'assistant', content: '', pending: true },
       ],
     };
@@ -641,6 +638,9 @@ export default class App extends React.Component {
         activeId: conv.id,
         input: '',
         draftImages: [],
+        draftFiles: [],
+        fileNotice: '',
+        draftProject: null,
         streaming: true,
         usage: null,
       }),
@@ -788,7 +788,7 @@ export default class App extends React.Component {
     const previous = conv.messages[index];
     const messages = [
       ...conv.messages.slice(0, index),
-      { role: 'user', content: text, images: previous?.images || [] },
+      { role: 'user', content: text, images: previous?.images || [], files: previous?.files || [] },
       { role: 'assistant', content: '', pending: true },
     ];
 
@@ -863,1039 +863,20 @@ export default class App extends React.Component {
 
   // ------------------------------------------------------------------ renders
 
-  renderSidebar() {
-    const { conversations, activeId, isMobile, settings } = this.state;
-    const style = isMobile
-      ? {
-          ...S.sidebarBase,
-          position: 'fixed',
-          zIndex: 40,
-          top: 0,
-          left: 0,
-          bottom: 0,
-          width: 282,
-          boxShadow: '0 16px 50px rgba(42,37,33,0.22)',
-        }
-      : { ...S.sidebarBase, width: 250, flex: '0 0 250px', height: '100%' };
 
-    return (
-      <aside style={style}>
-        <div style={S.brandRow}>
-          <div style={S.brandTile}>
-            <img
-              src="./spock-logo.png"
-              alt="Spock"
-              style={{ width: '100%', height: '100%', objectFit: 'contain', padding: 1 }}
-            />
-          </div>
-          <span style={S.brandName}>Spock</span>
-        </div>
 
-        <div style={{ padding: '4px 14px 12px' }}>
-          <button className="sp-newchat" style={S.newChatBtn} onClick={this.newChat}>
-            <span style={{ fontSize: 17, lineHeight: 1, color: '#bd5d3a', fontWeight: 500 }}>+</span>
-            New chat
-          </button>
-        </div>
 
-        <div className="spock-scroll" style={{ flex: 1, overflowY: 'auto', padding: '2px 10px 10px' }}>
-          <div style={S.sectionLabel}>Conversations</div>
-          {conversations.map((c) => {
-            const isEditing = this.state.editingConvId === c.id;
-            return (
-              <div
-                key={c.id}
-                className="sp-conv"
-                onClick={() => !isEditing && this.selectConv(c.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '9px 10px',
-                  borderRadius: 9,
-                  fontSize: 13.5,
-                  marginBottom: 2,
-                  cursor: isEditing ? 'default' : 'pointer',
-                  color: '#3a352f',
-                  background: c.id === activeId ? '#efe7d6' : 'none',
-                  fontWeight: c.id === activeId ? 500 : 400,
-                }}
-              >
-                {isEditing ? (
-                  <input
-                    autoFocus
-                    value={this.state.editingTitleText}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => this.setState({ editingTitleText: e.target.value })}
-                    onBlur={this.commitRenameConv}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') this.commitRenameConv();
-                      if (e.key === 'Escape') this.cancelRenameConv();
-                    }}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      font: 'inherit',
-                      color: 'inherit',
-                      background: '#fffefb',
-                      border: '1px solid #bd5d3a',
-                      borderRadius: 6,
-                      padding: '2px 6px',
-                      outline: 'none',
-                    }}
-                  />
-                ) : (
-                  <span
-                    onDoubleClick={(e) => this.startRenameConv(c.id, c.title, e)}
-                    style={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      flex: 1,
-                    }}
-                  >
-                    {c.title || 'New chat'}
-                  </span>
-                )}
-                {!isEditing && (
-                  <button
-                    className="sp-rename"
-                    onClick={(e) => this.startRenameConv(c.id, c.title, e)}
-                    title="Rename"
-                    style={{
-                      border: 'none',
-                      background: 'none',
-                      color: '#b8ac9a',
-                      fontSize: 12,
-                      lineHeight: 1,
-                      padding: '4px 6px',
-                      borderRadius: 6,
-                      opacity: 0.7,
-                      transition: 'background-color .15s, color .15s',
-                    }}
-                  >
-                    ✎
-                  </button>
-                )}
-                {!isEditing && (
-                  <button
-                    className="sp-del"
-                    onClick={(e) => this.deleteConv(c.id, c.title, e)}
-                    title="Delete"
-                    style={{
-                      border: 'none',
-                      background: 'none',
-                      color: '#b8ac9a',
-                      fontSize: 15,
-                      lineHeight: 1,
-                      padding: '4px 6px',
-                      borderRadius: 6,
-                      opacity: 0.7,
-                      transition: 'background-color .15s, color .15s',
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          {conversations.length === 0 && (
-            <div
-              style={{
-                padding: '10px 8px',
-                color: '#8a8175',
-                fontSize: 13,
-                fontStyle: 'italic',
-                fontFamily: "'Newsreader', serif",
-              }}
-            >
-              No conversations yet.
-            </div>
-          )}
-        </div>
 
-        <div
-          style={{
-            borderTop: '1px solid #ece4d5',
-            padding: '12px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 9,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                background: this.isConfigured() ? '#5b9a6b' : '#c98a3a',
-                flex: '0 0 auto',
-              }}
-            />
-            <span
-              style={{
-                fontSize: 12,
-                color: '#8a8175',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {this.preset().label} · {settings.model || 'no model'}
-            </span>
-          </div>
-          <button
-            className="sp-settings-btn"
-            onClick={() =>
-              this.setState({
-                showSettings: true,
-                sidebarOpen: false,
-                modelsError: '',
-                settingsPrompt: false,
-              })
-            }
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '9px 12px',
-              background: 'none',
-              border: '1px solid #e6dfd1',
-              borderRadius: 9,
-              fontSize: 13,
-              fontWeight: 500,
-              color: '#4a443d',
-            }}
-          >
-            <span style={{ fontSize: 14 }}>⚙</span> Settings
-          </button>
-        </div>
-      </aside>
-    );
-  }
 
-  renderEmptyState() {
-    return (
-      <div
-        style={{
-          minHeight: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '40px 24px',
-          textAlign: 'center',
-        }}
-      >
-        <div
-          style={{
-            width: 86,
-            height: 86,
-            borderRadius: 24,
-            background: '#bd5d3a',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 22,
-            boxShadow: '0 8px 24px rgba(189,93,58,0.22)',
-            overflow: 'hidden',
-          }}
-        >
-          <img
-            src="./spock-logo.png"
-            alt="Spock"
-            style={{ width: '100%', height: '100%', objectFit: 'contain', padding: 3 }}
-          />
-        </div>
-        <h1
-          style={{
-            fontFamily: "'Newsreader', serif",
-            fontWeight: 500,
-            fontSize: 32,
-            margin: '0 0 8px',
-            letterSpacing: '-0.015em',
-          }}
-        >
-          Good to see you.
-        </h1>
-        <p
-          style={{
-            margin: '0 0 30px',
-            color: '#8a8175',
-            fontSize: 15,
-            maxWidth: 380,
-            lineHeight: 1.6,
-          }}
-        >
-          Spock here. Ask me anything — I'll reason it through with you.
-        </p>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 10,
-            justifyContent: 'center',
-            maxWidth: 560,
-          }}
-        >
-          {SUGGESTIONS.map((text) => (
-            <button
-              key={text}
-              className="sp-sugg"
-              onClick={() => this.useSuggestion(text)}
-              style={{
-                padding: '10px 15px',
-                background: '#fffefb',
-                border: '1px solid #e6dfd1',
-                borderRadius: 11,
-                fontFamily: "'Newsreader', serif",
-                fontSize: 14.5,
-                color: '#4a443d',
-                textAlign: 'left',
-                maxWidth: 260,
-                transition: 'border-color .15s, transform .15s',
-              }}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
 
-  renderUserMessage(m, index) {
-    if (this.state.editingIndex === index) {
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-          <textarea
-            value={this.state.editText}
-            onChange={(e) => this.setState({ editText: e.target.value })}
-            rows={3}
-            style={{
-              width: '100%',
-              resize: 'vertical',
-              padding: '12px 14px',
-              border: '1px solid #bd5d3a',
-              borderRadius: 12,
-              fontSize: 15,
-              lineHeight: 1.6,
-              color: '#2a2521',
-              background: '#fffefb',
-              outline: 'none',
-            }}
-          />
-          <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end' }}>
-            <button
-              onClick={() => this.setState({ editingIndex: -1, editText: '' })}
-              style={{
-                padding: '7px 14px',
-                border: '1px solid #e6dfd1',
-                background: 'none',
-                borderRadius: 8,
-                fontSize: 13,
-                color: '#6b635a',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              className="sp-save"
-              onClick={() => this.saveEdit(index)}
-              style={{
-                padding: '7px 14px',
-                border: 'none',
-                background: '#bd5d3a',
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 500,
-                color: '#fff',
-              }}
-            >
-              Save &amp; submit
-            </button>
-          </div>
-        </div>
-      );
-    }
 
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
-        {!!m.images?.length && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {m.images.map((url, i) => (
-              <img
-                key={i}
-                src={url}
-                alt=""
-                style={{
-                  width: 120,
-                  height: 120,
-                  objectFit: 'cover',
-                  borderRadius: 11,
-                  border: '1px solid #ece3d3',
-                }}
-              />
-            ))}
-          </div>
-        )}
-        <div style={S.userBubble}>{m.content}</div>
-        <button
-          className="sp-quiet"
-          onClick={() => this.setState({ editingIndex: index, editText: m.content })}
-          style={{
-            border: 'none',
-            background: 'none',
-            fontSize: 12,
-            color: '#8a8175',
-            padding: '1px 3px',
-          }}
-        >
-          Edit
-        </button>
-      </div>
-    );
-  }
-
-  renderAssistantMessage(m, isLast) {
-    const { streaming, elapsed } = this.state;
-    const showLive = m.pending && streaming && isLast;
-    const showActions = isLast && !streaming && !!m.content;
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={S.speaker}>Spock</div>
-          {showLive && (
-            <span className="sp-pulse" style={{ ...S.mono, fontSize: 10.5, color: '#c4b9a6' }}>
-              {formatDuration(elapsed / 1000)}
-            </span>
-          )}
-        </div>
-
-        {m.pending && !m.content && (
-          <div
-            className="sp-pulse"
-            style={{
-              fontFamily: "'Newsreader', serif",
-              fontStyle: 'italic',
-              fontSize: 16,
-              color: '#8a8175',
-            }}
-          >
-            Reasoning…
-          </div>
-        )}
-
-        {this.renderMarkdown(m.content)}
-
-        {showActions && (
-          <div style={{ display: 'flex', gap: 16, marginTop: 1, alignItems: 'center' }}>
-            <button className="sp-quiet" style={S.quietBtn} onClick={this.regenerate}>
-              ↻ Regenerate
-            </button>
-            <button
-              className="sp-quiet"
-              style={S.quietBtn}
-              onClick={() => navigator.clipboard?.writeText(m.content)}
-            >
-              Copy
-            </button>
-            {m.duration != null && (
-              <span style={{ ...S.mono, fontSize: 11.5, color: '#c4b9a6', marginLeft: 'auto' }}>
-                {formatDuration(m.duration)}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  renderComposer() {
-    const { input, draftImages, streaming, isMobile } = this.state;
-    const canSend = !!input.trim() || draftImages.length > 0;
-
-    return (
-      <div
-        style={{
-          padding: '8px 26px 20px',
-          background: 'linear-gradient(to top, #f4efe6 62%, rgba(244,239,230,0))',
-        }}
-      >
-        <div style={{ maxWidth: isMobile ? '100%' : '78%', margin: '0 auto' }}>
-          {draftImages.length > 0 && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 9 }}>
-              {draftImages.map((img, i) => (
-                <div key={i} style={{ position: 'relative' }}>
-                  <img
-                    src={img.url}
-                    alt=""
-                    style={{
-                      width: 58,
-                      height: 58,
-                      objectFit: 'cover',
-                      borderRadius: 9,
-                      border: '1px solid #ece3d3',
-                    }}
-                  />
-                  <button
-                    onClick={() => this.removeDraftImage(i)}
-                    style={{
-                      position: 'absolute',
-                      top: -6,
-                      right: -6,
-                      width: 19,
-                      height: 19,
-                      borderRadius: '50%',
-                      border: 'none',
-                      background: '#2a2521',
-                      color: '#fff',
-                      fontSize: 12,
-                      lineHeight: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div style={S.composerBar}>
-            <button
-              className="sp-attach"
-              title="Attach image"
-              onClick={() => this.fileRef.current?.click()}
-              style={{
-                width: 34,
-                height: 34,
-                flex: '0 0 auto',
-                border: 'none',
-                background: 'none',
-                borderRadius: 9,
-                fontSize: 21,
-                color: '#8a8175',
-                lineHeight: 1,
-                alignSelf: 'flex-end',
-              }}
-            >
-              +
-            </button>
-
-            <textarea
-              ref={this.inputRef}
-              value={input}
-              onChange={(e) => {
-                this.historyIndex = -1;
-                this.setState({ input: e.target.value });
-              }}
-              onKeyDown={this.handleKeyDown}
-              placeholder={
-                this.isConfigured()
-                  ? 'Ask Spock…'
-                  : 'Configure a provider in Settings to begin…'
-              }
-              rows={1}
-              style={S.textarea}
-            />
-
-            {streaming ? (
-              <button
-                title="Stop"
-                onClick={this.stop}
-                style={{
-                  width: 36,
-                  height: 36,
-                  flex: '0 0 auto',
-                  border: 'none',
-                  background: '#2a2521',
-                  borderRadius: 11,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  alignSelf: 'flex-end',
-                }}
-              >
-                <span style={{ width: 11, height: 11, background: '#f4efe6', borderRadius: 2 }} />
-              </button>
-            ) : (
-              <button
-                title="Send"
-                onClick={this.send}
-                style={{
-                  width: 36,
-                  height: 36,
-                  flex: '0 0 auto',
-                  border: 'none',
-                  borderRadius: 11,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  alignSelf: 'flex-end',
-                  transition: 'background .15s, transform .15s',
-                  background: canSend ? '#bd5d3a' : '#d8cbb4',
-                  cursor: canSend ? 'pointer' : 'default',
-                }}
-              >
-                <span style={{ fontSize: 17, lineHeight: 1, color: '#fff' }}>↑</span>
-              </button>
-            )}
-          </div>
-
-          <div style={{ textAlign: 'center', marginTop: 9, fontSize: 11, color: '#8a8175' }}>
-            Spock can make mistakes. Verify important information.
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  renderModelMenu() {
-    const { models, modelsLoading, modelsError, settings } = this.state;
-    return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 45 }} onClick={this.toggleModelMenu}>
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'absolute',
-            top: 54,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            width: 340,
-            maxWidth: '88vw',
-            background: '#fffefb',
-            border: '1px solid #e6dfd1',
-            borderRadius: 14,
-            boxShadow: '0 18px 50px rgba(42,37,33,0.2)',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '13px 15px',
-              borderBottom: '1px solid #ece4d5',
-            }}
-          >
-            <span style={{ fontFamily: "'Newsreader', serif", fontSize: 16, fontWeight: 600 }}>
-              Choose a model
-            </span>
-            <button
-              className="sp-refresh"
-              onClick={this.loadModels}
-              style={{ border: 'none', background: 'none', fontSize: 12, color: '#bd5d3a', padding: 0 }}
-            >
-              Refresh
-            </button>
-          </div>
-
-          <div className="spock-scroll" style={{ maxHeight: 320, overflowY: 'auto', padding: 7 }}>
-            {modelsLoading && (
-              <div
-                className="sp-pulse"
-                style={{
-                  padding: 18,
-                  textAlign: 'center',
-                  color: '#8a8175',
-                  fontFamily: "'Newsreader', serif",
-                  fontStyle: 'italic',
-                }}
-              >
-                Fetching models…
-              </div>
-            )}
-            {!!modelsError && !modelsLoading && (
-              <div style={{ padding: '14px 13px', color: '#b06a3a', fontSize: 13, lineHeight: 1.5 }}>
-                {modelsError} You can still type a model name in Settings.
-              </div>
-            )}
-            {models.map((id) => (
-              <button
-                key={id}
-                className="sp-modelopt"
-                onClick={() => this.chooseModel(id)}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  padding: '10px 11px',
-                  border: 'none',
-                  borderRadius: 8,
-                  ...S.mono,
-                  fontSize: 12.5,
-                  color: '#2a2521',
-                  textAlign: 'left',
-                  background: id === settings.model ? '#f4efe6' : 'none',
-                  fontWeight: id === settings.model ? 500 : 400,
-                }}
-              >
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {id}
-                </span>
-                {id === settings.model && <span style={{ color: '#bd5d3a', fontSize: 13 }}>✓</span>}
-              </button>
-            ))}
-          </div>
-
-          <div
-            style={{
-              padding: '11px 15px',
-              borderTop: '1px solid #ece4d5',
-              fontSize: 12,
-              color: '#8a8175',
-            }}
-          >
-            Current:{' '}
-            <span style={{ ...S.mono, color: '#6b635a' }}>{settings.model || 'none'}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  renderDeleteConfirm() {
-    const { pendingDelete } = this.state;
-    if (!pendingDelete) return null;
-
-    return (
-      <div style={S.modalScrim} onClick={this.cancelDeleteConv}>
-        <div
-          style={{ ...S.modal, width: 400 }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div style={{ padding: '22px 24px 20px' }}>
-            <h2
-              style={{
-                fontFamily: "'Newsreader', serif",
-                fontSize: 20,
-                fontWeight: 600,
-                margin: 0,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              Delete conversation?
-            </h2>
-            <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.55, color: '#6b635a' }}>
-              “{pendingDelete.title || 'New chat'}” will be permanently deleted, on this device and
-              on the server. This can't be undone.
-            </p>
-            <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', marginTop: 20 }}>
-              <button
-                onClick={this.cancelDeleteConv}
-                style={{
-                  padding: '8px 16px',
-                  border: '1px solid #e6dfd1',
-                  background: 'none',
-                  borderRadius: 8,
-                  fontSize: 13,
-                  color: '#6b635a',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                className="sp-save"
-                onClick={this.confirmDeleteConv}
-                style={{
-                  padding: '8px 16px',
-                  border: 'none',
-                  background: '#bd5d3a',
-                  borderRadius: 8,
-                  fontSize: 13,
-                  fontWeight: 500,
-                  color: '#fff',
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  renderSettings() {
-    const { settings, settingsPrompt, models, modelsLoading, modelsError } = this.state;
-    const needsKey = this.preset().needsKey;
-    const ready = this.isConfigured();
-
-    return (
-      <div style={S.modalScrim} onClick={() => this.setState({ showSettings: false, settingsPrompt: false })}>
-        <div className="spock-scroll" style={S.modal} onClick={(e) => e.stopPropagation()}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '20px 24px 16px',
-              borderBottom: '1px solid #ece4d5',
-              position: 'sticky',
-              top: 0,
-              background: '#faf6ee',
-              zIndex: 2,
-            }}
-          >
-            <div>
-              <h2
-                style={{
-                  fontFamily: "'Newsreader', serif",
-                  fontSize: 22,
-                  fontWeight: 600,
-                  margin: 0,
-                  letterSpacing: '-0.01em',
-                }}
-              >
-                Settings
-              </h2>
-              <p style={{ margin: '3px 0 0', fontSize: 13, color: '#8a8175' }}>
-                Connect Spock to any OpenAI-compatible provider.
-              </p>
-            </div>
-            <button
-              className="sp-close"
-              onClick={() => this.setState({ showSettings: false, settingsPrompt: false })}
-              style={{
-                border: 'none',
-                background: 'none',
-                fontSize: 24,
-                color: '#8a8175',
-                lineHeight: 1,
-                padding: '0 4px',
-              }}
-            >
-              ×
-            </button>
-          </div>
-
-          <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 22 }}>
-            {settingsPrompt && (
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 11,
-                  alignItems: 'flex-start',
-                  padding: '13px 15px',
-                  background: '#f3e7df',
-                  border: '1px solid #e3c9ba',
-                  borderRadius: 12,
-                }}
-              >
-                <span style={{ fontSize: 16, lineHeight: 1.3 }}>✦</span>
-                <div style={{ fontSize: 13.5, lineHeight: 1.55, color: '#7a4a36' }}>
-                  Let's get you connected first. Add your provider details below and your message
-                  will send automatically.
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label style={{ ...S.fieldLabel, marginBottom: 10 }}>Provider</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 9 }}>
-                {Object.entries(PRESETS).map(([key, p]) => {
-                  const selected = settings.provider === key;
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => this.setProvider(key)}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 3,
-                        alignItems: 'flex-start',
-                        textAlign: 'left',
-                        padding: '12px 14px',
-                        borderRadius: 11,
-                        border: `1.5px solid ${selected ? '#bd5d3a' : '#e6dfd1'}`,
-                        background: selected ? '#f3e7df' : '#fffefb',
-                      }}
-                    >
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{p.label}</span>
-                      <span style={{ fontSize: 11.5, color: '#9b9286' }}>{p.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label style={S.fieldLabel}>Base URL</label>
-              <input
-                className="sp-field"
-                value={settings.baseUrl}
-                onChange={this.setField('baseUrl')}
-                placeholder="https://api.openai.com/v1"
-                style={S.field}
-              />
-            </div>
-
-            <div>
-              <label
-                style={{
-                  ...S.fieldLabel,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <span>API Key</span>
-                <span
-                  style={{
-                    textTransform: 'none',
-                    letterSpacing: 0,
-                    fontFamily: "'IBM Plex Sans', sans-serif",
-                    color: '#8a8175',
-                  }}
-                >
-                  {needsKey ? 'required' : 'not required'}
-                </span>
-              </label>
-              <input
-                className="sp-field"
-                type="password"
-                value={settings.apiKey}
-                onChange={this.setField('apiKey')}
-                placeholder="sk-…"
-                style={S.field}
-              />
-              <p style={{ margin: '8px 0 0', fontSize: 11.5, color: '#8a8175', lineHeight: 1.5 }}>
-                Stored only in this browser's local storage. Sent directly to your provider.
-              </p>
-            </div>
-
-            <div>
-              <label style={S.fieldLabel}>Model</label>
-              <div style={{ display: 'flex', gap: 9 }}>
-                <input
-                  className="sp-field"
-                  value={settings.model}
-                  onChange={this.setField('model')}
-                  placeholder="gpt-4o-mini"
-                  style={{ ...S.field, flex: 1, width: 'auto' }}
-                />
-                <button
-                  className="sp-fetch"
-                  onClick={this.loadModels}
-                  style={{
-                    padding: '0 16px',
-                    border: '1px solid #e0d5c2',
-                    background: '#fffefb',
-                    borderRadius: 10,
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: '#4a443d',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Fetch list
-                </button>
-              </div>
-
-              {models.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 11 }}>
-                  {models.slice(0, 24).map((id) => (
-                    <button
-                      key={id}
-                      onClick={() =>
-                        this.setState((st) => ({ settings: { ...st.settings, model: id } }))
-                      }
-                      style={{
-                        padding: '6px 11px',
-                        border: `1px solid ${id === settings.model ? '#bd5d3a' : '#e0d5c2'}`,
-                        background: id === settings.model ? '#f3e7df' : '#fffefb',
-                        borderRadius: 8,
-                        ...S.mono,
-                        fontSize: 11.5,
-                        color: '#4a443d',
-                      }}
-                    >
-                      {id}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {modelsLoading && (
-                <div
-                  className="sp-pulse"
-                  style={{
-                    marginTop: 10,
-                    fontSize: 12.5,
-                    color: '#8a8175',
-                    fontStyle: 'italic',
-                    fontFamily: "'Newsreader', serif",
-                  }}
-                >
-                  Fetching models…
-                </div>
-              )}
-              {!!modelsError && !modelsLoading && (
-                <div style={{ marginTop: 10, fontSize: 12.5, color: '#b06a3a' }}>{modelsError}</div>
-              )}
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              padding: '16px 24px',
-              borderTop: '1px solid #ece4d5',
-              position: 'sticky',
-              bottom: 0,
-              background: '#faf6ee',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#8a8175' }}>
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: ready ? '#5b9a6b' : '#c98a3a',
-                }}
-              />
-              {ready ? 'Ready to chat' : 'Provider not configured'}
-            </div>
-            <button
-              className="sp-save"
-              onClick={this.saveSettings}
-              style={{
-                padding: '11px 24px',
-                border: 'none',
-                background: '#bd5d3a',
-                borderRadius: 11,
-                fontSize: 14,
-                fontWeight: 600,
-                color: '#fff',
-              }}
-            >
-              Save
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   render() {
     const { isMobile, sidebarOpen, sidebarCollapsed, showSettings, showModelMenu, settings, usage } =
       this.state;
     const conv = this.activeConv();
     const messages = conv ? conv.messages : [];
+    const project = this.currentProject();
     const usageText = formatUsage(usage);
     const showSidebar = isMobile ? sidebarOpen : !sidebarCollapsed;
 
@@ -1908,7 +889,7 @@ export default class App extends React.Component {
           />
         )}
 
-        {showSidebar && this.renderSidebar()}
+        {showSidebar && <Sidebar app={this} />}
 
         <main
           style={{
@@ -1940,6 +921,14 @@ export default class App extends React.Component {
               {settings.model || 'Select model'}
               <span style={{ color: '#8a8175', fontSize: 11 }}>▾</span>
             </button>
+            <button
+              className="sp-project-btn"
+              onClick={this.openProjectMenu}
+              title="Project: a repo and branch to work in"
+              style={S.projectBtn}
+            >
+              {project ? projectRef(project) : 'No project'}
+            </button>
             <div style={{ flex: 1 }} />
             {!!usageText && (
               <span style={{ ...S.mono, fontSize: 11.5, color: '#8a8175' }}>{usageText}</span>
@@ -1952,7 +941,7 @@ export default class App extends React.Component {
             style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}
           >
             {messages.length === 0 ? (
-              this.renderEmptyState()
+              <EmptyState app={this} />
             ) : (
               <div
                 style={{
@@ -1963,29 +952,30 @@ export default class App extends React.Component {
                 {messages.map((m, i) => (
                   <div key={i} className="sp-fade">
                     {m.role === 'user'
-                      ? this.renderUserMessage(m, i)
-                      : this.renderAssistantMessage(m, i === messages.length - 1)}
+                      ? <UserMessage app={this} m={m} index={i} />
+                      : <AssistantMessage app={this} m={m} index={i} isLast={i === messages.length - 1} />}
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {this.renderComposer()}
+          {<Composer app={this} />}
         </main>
 
         <input
           ref={this.fileRef}
           type="file"
           multiple
-          accept="image/*"
           onChange={this.handleFiles}
           style={{ display: 'none' }}
         />
 
-        {showModelMenu && this.renderModelMenu()}
-        {showSettings && this.renderSettings()}
-        {this.state.pendingDelete && this.renderDeleteConfirm()}
+        {showModelMenu && <ModelMenu app={this} />}
+        {this.state.projectMenu && <ProjectMenu app={this} />}
+        {this.state.repoPicker && <RepoPicker app={this} />}
+        {showSettings && <Settings app={this} />}
+        {this.state.pendingDelete && <DeleteConfirm app={this} />}
       </div>
     );
   }

@@ -13,6 +13,11 @@ import {
   readSseStream,
   takeSseEvents,
   toPersistableMessages,
+  conversationBody,
+  projectRef,
+  repoFilePath,
+  repoFilesPath,
+  repoJson,
   trimBaseUrl,
   withAuth,
 } from '../src/chatApi.js';
@@ -158,6 +163,53 @@ describe('readSseStream', () => {
   });
 });
 
+describe('project helpers', () => {
+  const settings = (provider) => ({ provider, baseUrl: 'http://r/v1', model: 'auto' });
+  const conv = { messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: '' }] };
+
+  it('sends metadata.project only to the cluster router, and only with a project', () => {
+    const body = (provider, c) => JSON.parse(chatRequest({ settings: settings(provider), conv: c })[1].body);
+    const withProject = { ...conv, project: { repo: 'spock', branch: 'main' } };
+    expect(body('ollama', withProject).metadata).toEqual({ project: 'spock' });
+    expect(body('custom', withProject).metadata).toEqual({ project: 'spock' });
+    expect(body('openai', withProject).metadata).toBeUndefined();
+    expect(body('ollama', conv).metadata).toBeUndefined();
+  });
+
+  it('builds refs and repo URLs', () => {
+    const project = { repo: 'Ai-router', branch: 'feature/x' };
+    expect(projectRef(project)).toBe('Ai-router:feature/x');
+    expect(projectRef(project, 'src/A.java')).toBe('Ai-router:feature/x:src/A.java');
+    expect(repoFilesPath(project)).toBe('/api/repo/files?ref=Ai-router%3Afeature%2Fx');
+    expect(repoFilePath(project, 'a b.txt')).toBe('/api/repo/file?ref=Ai-router%3Afeature%2Fx%3Aa%20b.txt');
+  });
+
+  it('saves a conversation with its project when it has one', () => {
+    const c = { title: 'T', messages: [{ role: 'user', content: 'x' }] };
+    expect(conversationBody(c)).toEqual({
+      title: 'T',
+      messages: [{ role: 'user', content: 'x', images: [], files: [] }],
+    });
+    expect(conversationBody({ ...c, project: { repo: 'r', branch: 'b' } }).project).toEqual({
+      repo: 'r',
+      branch: 'b',
+    });
+    expect(fromRemoteConversations([{ id: 'a', project: { repo: 'r', branch: 'b' } }])[0].project)
+      .toEqual({ repo: 'r', branch: 'b' });
+    expect('project' in fromRemoteConversations([{ id: 'a' }])[0]).toBe(false);
+  });
+
+  it('turns repo errors into Errors with the server message or the status', async () => {
+    const res = (ok, status, body) => ({ ok, status, statusText: 'Bad Gateway', json: async () => body });
+    await expect(repoJson(res(true, 200, { files: [] }))).resolves.toEqual({ files: [] });
+    await expect(repoJson(res(false, 400, { error: 'No file x' }))).rejects.toThrow('No file x');
+    await expect(repoJson(res(false, 502, {}))).rejects.toThrow('502 Bad Gateway');
+    await expect(
+      repoJson({ ok: false, status: 500, statusText: 'Oops', json: async () => { throw new Error(); } }),
+    ).rejects.toThrow('500 Oops');
+  });
+});
+
 describe('conversation API helpers', () => {
   it('drops client-only state from messages', () => {
     expect(
@@ -166,8 +218,8 @@ describe('conversation API helpers', () => {
         { role: 'assistant', content: 'b', duration: 2 },
       ]),
     ).toEqual([
-      { role: 'user', content: 'a', images: ['i'] },
-      { role: 'assistant', content: 'b', images: [] },
+      { role: 'user', content: 'a', images: ['i'], files: [] },
+      { role: 'assistant', content: 'b', images: [], files: [] },
     ]);
   });
 

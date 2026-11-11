@@ -1,5 +1,6 @@
 package com.lantz.spock.conversations;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,5 +35,18 @@ class ConversationRecordTest {
   @DisplayName("ConversationMessage defaults null images to an empty list")
   void messageDefaultsNullImages() {
     assertTrue(new ConversationMessage("user", "hi", null).images().isEmpty());
+  }
+
+  @Test
+  @DisplayName("ConversationMessage defaults null files to an empty, unmodifiable list")
+  void messageDefaultsNullFiles() {
+    final ConversationMessage m = new ConversationMessage("user", "hi", null);
+    final ConversationMessage withFile =
+        new ConversationMessage(
+            "user", "hi", null, List.of(new AttachedFile("A.java", "class A {}")));
+    assertAll(
+        () -> assertTrue(m.files().isEmpty()),
+        () -> assertEquals("A.java", withFile.files().get(0).path()),
+        () -> assertThrows(UnsupportedOperationException.class, () -> withFile.files().clear()));
   }
 }

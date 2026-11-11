@@ -1,0 +1,209 @@
+package com.lantz.spock.repo;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("RouterMcpClient")
+class RouterMcpClientTest {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /** A response: status, content type, body, and an optional session header. */
+  record Reply(int status, String type, String body, String session) {
+    static Reply json(String body) {
+      return new Reply(200, "application/json", body, null);
+    }
+  }
+
+  private HttpServer server;
+  private final List<String> methods = new ArrayList<>();
+  private final List<String> sessions = new ArrayList<>();
+
+  private RouterMcpClient start(Function<JsonNode, Reply> handler) throws IOException {
+    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext(
+        "/mcp",
+        (HttpExchange ex) -> {
+          JsonNode req = JSON.readTree(ex.getRequestBody());
+          methods.add(req.path("method").asText());
+          sessions.add(ex.getRequestHeaders().getFirst("Mcp-Session-Id"));
+          Reply reply = handler.apply(req);
+          byte[] bytes = reply.body().getBytes(StandardCharsets.UTF_8);
+          ex.getResponseHeaders().add("Content-Type", reply.type());
+          if (reply.session() != null)
+            ex.getResponseHeaders().add("Mcp-Session-Id", reply.session());
+          ex.sendResponseHeaders(reply.status(), bytes.length == 0 ? -1 : bytes.length);
+          if (bytes.length > 0) ex.getResponseBody().write(bytes);
+          ex.close();
+        });
+    server.start();
+    return new RouterMcpClient("http://127.0.0.1:" + server.getAddress().getPort() + "/", 5);
+  }
+
+  @AfterEach
+  void stop() {
+    if (server != null) server.stop(0);
+  }
+
+  private static String toolText(String text, boolean error) {
+    return JSON.createObjectNode()
+        .put("jsonrpc", "2.0")
+        .put("id", 1)
+        .set(
+            "result",
+            JSON.createObjectNode()
+                .put("isError", error)
+                .set(
+                    "content",
+                    JSON.createArrayNode()
+                        .add(JSON.createObjectNode().put("type", "text").put("text", text))))
+        .toString();
+  }
+
+  private static Reply init(JsonNode req, String session) {
+    return new Reply(
+        200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}", session);
+  }
+
+  @Test
+  @DisplayName("opens one session, then calls tools with it and parses their JSON text")
+  void callsTools() throws Exception {
+    RouterMcpClient client =
+        start(
+            req ->
+                switch (req.path("method").asText()) {
+                  case "initialize" -> init(req, "S1");
+                  case "notifications/initialized" -> new Reply(202, "application/json", "", null);
+                  default -> Reply.json(toolText("{\"repos\":[\"a\"]}", false));
+                });
+    assertEquals(
+        "a", client.callJson("git_ls_tree", JSON.createObjectNode()).path("repos").get(0).asText());
+    client.callJson("git_ls_tree", JSON.createObjectNode());
+    assertEquals(
+        List.of("initialize", "notifications/initialized", "tools/call", "tools/call"), methods);
+    assertEquals(java.util.Arrays.asList(null, "S1", "S1", "S1"), sessions);
+  }
+
+  @Test
+  @DisplayName("a forgotten session (404) is reopened and the call retried once")
+  void reopensStaleSession() throws Exception {
+    int[] calls = {0};
+    RouterMcpClient client =
+        start(
+            req ->
+                switch (req.path("method").asText()) {
+                  case "initialize" -> init(req, "S" + (++calls[0]));
+                  case "notifications/initialized" -> new Reply(202, "application/json", "", null);
+                  default ->
+                      sessions.get(sessions.size() - 1).equals("S1")
+                          ? new Reply(404, "application/json", "{}", null)
+                          : Reply.json(toolText("{\"ok\":true}", false));
+                });
+    assertTrue(client.callJson("t", JSON.createObjectNode()).path("ok").asBoolean());
+    assertEquals(2, calls[0]);
+  }
+
+  @Test
+  @DisplayName("reads an SSE answer's last data line")
+  void readsSse() throws Exception {
+    RouterMcpClient client =
+        start(
+            req ->
+                switch (req.path("method").asText()) {
+                  case "initialize" -> init(req, "S1");
+                  case "notifications/initialized" -> new Reply(202, "application/json", "", null);
+                  default ->
+                      new Reply(
+                          200,
+                          "text/event-stream",
+                          "event: message\ndata: " + toolText("{\"n\":2}", false) + "\n\n",
+                          null);
+                });
+    assertEquals(2, client.callJson("t", JSON.createObjectNode()).path("n").asInt());
+  }
+
+  @Test
+  @DisplayName("tool errors, JSON-RPC errors, HTTP errors and non-JSON become RouterMcpException")
+  void failures() throws Exception {
+    String[] mode = {"isError"};
+    RouterMcpClient client =
+        start(
+            req -> {
+              String method = req.path("method").asText();
+              if (method.equals("initialize")) return init(req, "S1");
+              if (method.startsWith("notifications"))
+                return new Reply(202, "application/json", "", null);
+              return switch (mode[0]) {
+                case "isError" -> Reply.json(toolText("boom", true));
+                case "rpc" ->
+                    Reply.json(
+                        "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"message\":\"no such tool\"}}");
+                case "http" -> new Reply(500, "text/plain", "x".repeat(300), null);
+                case "notJson" -> Reply.json(toolText("plain text", false));
+                default -> Reply.json("not json");
+              };
+            });
+    for (String[] c :
+        new String[][] {
+          {"isError", "t failed: boom"},
+          {"rpc", "no such tool"},
+          {"http", "The router answered 500"},
+          {"notJson", "t returned no JSON: plain text"},
+          {"garbage", "The router sent no JSON"}
+        }) {
+      mode[0] = c[0];
+      RouterMcpClient.RouterMcpException e =
+          assertThrows(
+              RouterMcpClient.RouterMcpException.class,
+              () -> client.callJson("t", JSON.createObjectNode()));
+      assertTrue(e.getMessage().contains(c[1]), e.getMessage());
+    }
+  }
+
+  @Test
+  @DisplayName("an unreachable router is reported")
+  void unreachable() {
+    RouterMcpClient client = new RouterMcpClient("http://127.0.0.1:1", 2);
+    RouterMcpClient.RouterMcpException e =
+        assertThrows(
+            RouterMcpClient.RouterMcpException.class,
+            () -> client.callJson("t", JSON.createObjectNode()));
+    assertTrue(e.getMessage().contains("unreachable"));
+  }
+
+  @Test
+  @DisplayName("a 400 on a session also reopens it; without a session id a 404 is just an error")
+  void sessionEdgeCases() throws Exception {
+    int[] inits = {0};
+    RouterMcpClient client =
+        start(
+            req ->
+                switch (req.path("method").asText()) {
+                  case "initialize" -> init(req, ++inits[0] == 1 ? "S1" : null);
+                  case "notifications/initialized" -> new Reply(202, "application/json", "", null);
+                  default ->
+                      "S1".equals(sessions.get(sessions.size() - 1))
+                          ? new Reply(400, "application/json", "{}", null)
+                          : new Reply(404, "application/json", "{\"gone\":1}", null);
+                });
+    RouterMcpClient.RouterMcpException e =
+        assertThrows(
+            RouterMcpClient.RouterMcpException.class,
+            () -> client.callJson("t", JSON.createObjectNode()));
+    assertTrue(e.getMessage().contains("The router answered 404"), e.getMessage());
+    assertEquals(2, inits[0]);
+  }
+}

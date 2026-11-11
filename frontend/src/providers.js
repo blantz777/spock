@@ -34,6 +34,11 @@ export const PRESETS = {
 // Presets that point at the cluster router, whose address comes from /api/config at startup.
 const CLUSTER_PRESETS = new Set(['ollama', 'custom']);
 
+/** Whether a provider key talks to the cluster router (which understands metadata.project). */
+export function isClusterProvider(provider) {
+  return CLUSTER_PRESETS.has(provider);
+}
+
 /**
  * The base URL a preset starts with: the cluster router's (from /api/config) for the Cluster and
  * Custom presets once it is known, otherwise the preset's built-in one.

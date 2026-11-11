@@ -140,6 +140,34 @@ class ConversationStoreTest {
     }
 
     @Test
+    @DisplayName("preserves attached files on messages, through the file on disk")
+    void preservesFiles() {
+      final ConversationMessage withFile =
+          new ConversationMessage(
+              "user", "fix it", null, List.of(new AttachedFile("src/A.java", "class A {}\n")));
+      store.save("c2", "Files", List.of(withFile));
+
+      final ConversationMessage read = store.list().get(0).messages().get(0);
+      assertEquals(List.of(new AttachedFile("src/A.java", "class A {}\n")), read.files());
+    }
+
+    @Test
+    @DisplayName("keeps a conversation's project through save, reload and rename; blob ids too")
+    void preservesProject() {
+      final ConversationMessage withFile =
+          new ConversationMessage(
+              "user", "x", null, List.of(new AttachedFile("src/A.java", "a", "b10b")));
+      store.save("p1", "Proj", List.of(withFile), new Project("spock", "master"));
+      store.rename("p1", "Renamed");
+
+      final ConversationRecord read = store.list().get(0);
+      assertEquals(new Project("spock", "master"), read.project());
+      assertEquals("Renamed", read.title());
+      assertEquals("b10b", read.messages().get(0).files().get(0).blob());
+      assertEquals(null, new AttachedFile("a", "b").blob());
+    }
+
+    @Test
     @DisplayName("rejects a path-traversal id")
     void rejectsPathTraversalId() {
       assertThrows(IllegalArgumentException.class, () -> store.save("../evil", "x", List.of()));
