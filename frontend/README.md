@@ -90,6 +90,8 @@ provider you configured.
   `git_push_delete`, which only deletes `git-agent/…` branches). git-agent also deletes, every
   night, the `git-agent/…` branches already merged into the branch they came from.
 
+How to test all of this by hand on the live cluster: [`../docs/TESTING.md`](../docs/TESTING.md).
+
 ## Project layout
 
 ```

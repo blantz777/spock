@@ -28,7 +28,8 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
 - streaming answers with per-response timing;
 - Markdown with syntax highlighting (marked, DOMPurify, highlight.js);
 - image and text-file attachments, side-by-side diffs of changed files, project workspaces (a
-  repo + branch read through git-agent) and "Apply to branch" (see `frontend/README.md`);
+  repo + branch read through git-agent) and "Apply to branch" (see `frontend/README.md`; how to
+  test them on the live cluster: [`docs/TESTING.md`](docs/TESTING.md));
 - provider presets with a live model list;
 - ↑/↓ prompt history.
 
