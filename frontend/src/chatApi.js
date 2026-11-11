@@ -2,7 +2,7 @@
 // conversation API. No fetching here: App owns the requests and their lifecycle.
 
 import { withFiles } from './attachments.js';
-import { isClusterProvider } from './providers.js';
+import { PRESETS, isClusterProvider } from './providers.js';
 
 /** The base URL without trailing slashes. */
 export function trimBaseUrl(baseUrl) {
@@ -87,6 +87,17 @@ export function chunkDelta(json) {
   return json.choices?.[0]?.delta?.content;
 }
 
+/**
+ * The message of an error a provider sends inside the stream (`data: {"error": {...}}`, as the
+ * cluster router does for a model it can't run), or null for an ordinary chunk.
+ */
+export function streamError(json) {
+  const error = json?.error;
+  if (!error) return null;
+  if (typeof error === 'string') return error;
+  return error.message || JSON.stringify(error);
+}
+
 /** The full text of a non-streamed completion ('' when absent). */
 export function completionText(json) {
   return json.choices?.[0]?.message?.content || '';
@@ -140,12 +151,39 @@ export async function readSseStream(body, onEvent) {
  * client-only UI state such as {@code pending} or {@code duration}.
  */
 export function toPersistableMessages(messages) {
-  return messages.map(({ role, content, images, files }) => ({
+  return messages.map(({ role, content, images, files, model, provider }) => ({
     role,
     content,
     images: images || [],
     files: files || [],
+    ...(model ? { model } : {}),
+    ...(provider ? { provider } : {}),
   }));
+}
+
+/** A reply's model for display: the model, plus the provider's name when that differs. */
+function modelLabel(m, withProvider) {
+  const name = m.model || 'unknown model';
+  return withProvider && m.provider ? `${name} (${PRESETS[m.provider]?.label || m.provider})` : name;
+}
+
+/**
+ * Whether the reply at {@code index} was asked of a different model (or provider) than the
+ * previous reply that recorded one: {from, to} labels, or null. Display only — never sent to a
+ * model. Replies saved before models were recorded have none, and start no comparison.
+ */
+export function modelChange(messages, index) {
+  const m = messages[index];
+  if (m?.role !== 'assistant' || !m.model) return null;
+  for (let i = index - 1; i >= 0; i--) {
+    const prev = messages[i];
+    if (prev.role === 'assistant' && prev.model) {
+      const providerChanged = (prev.provider || '') !== (m.provider || '');
+      if (prev.model === m.model && !providerChanged) return null;
+      return { from: modelLabel(prev, providerChanged), to: modelLabel(m, providerChanged) };
+    }
+  }
+  return null;
 }
 
 /** The PUT body that saves a conversation: title, messages and (when set) its project. */

@@ -14,6 +14,8 @@ import {
   takeSseEvents,
   toPersistableMessages,
   conversationBody,
+  modelChange,
+  streamError,
   projectRef,
   repoFilePath,
   repoFilesPath,
@@ -207,6 +209,35 @@ describe('project helpers', () => {
     await expect(
       repoJson({ ok: false, status: 500, statusText: 'Oops', json: async () => { throw new Error(); } }),
     ).rejects.toThrow('500 Oops');
+  });
+});
+
+describe('streamError', () => {
+  it('reads an error object, a bare string, or nothing', () => {
+    expect(streamError({ error: { message: 'no key' } })).toBe('no key');
+    expect(streamError({ error: 'plain' })).toBe('plain');
+    expect(streamError({ error: { code: 7 } })).toBe('{"code":7}');
+    expect(streamError({ choices: [] })).toBeNull();
+    expect(streamError(null)).toBeNull();
+  });
+});
+
+describe('modelChange', () => {
+  it('compares a reply with the previous reply that recorded a model', () => {
+    const msgs = [
+      { role: 'assistant', content: 'x', model: 'auto', provider: 'custom-x' },
+      { role: 'user', content: 'u' },
+      { role: 'assistant', content: 'y', model: 'auto', provider: 'custom-x' },
+      { role: 'assistant', content: 'z', model: 'auto', provider: 'mystery' },
+      { role: 'assistant', content: 'w', model: 'm2' },
+    ];
+    expect(modelChange(msgs, 0)).toBeNull(); // nothing before it
+    expect(modelChange(msgs, 1)).toBeNull(); // not a reply
+    expect(modelChange(msgs, 2)).toBeNull(); // same model and provider
+    expect(modelChange(msgs, 3)).toEqual({ from: 'auto (custom-x)', to: 'auto (mystery)' });
+    expect(modelChange(msgs, 4)).toEqual({ from: 'auto (mystery)', to: 'm2' });
+    expect(modelChange([{ role: 'assistant', content: 'old' }], 0)).toBeNull();
+    expect(modelChange([], 0)).toBeNull();
   });
 });
 

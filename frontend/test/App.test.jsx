@@ -480,7 +480,14 @@ describe('sending and streaming', () => {
       title: 'Hi Spock',
       messages: [
         { role: 'user', content: 'Hi Spock', images: [], files: [] },
-        { role: 'assistant', content: 'Hello **there**', images: [], files: [] },
+        {
+          role: 'assistant',
+          content: 'Hello **there**',
+          images: [],
+          files: [],
+          model: 'auto',
+          provider: 'ollama',
+        },
       ],
     });
     expect(JSON.parse(localStorage.getItem('spock.promptHistory'))).toEqual(['Hi Spock']);
@@ -1309,6 +1316,85 @@ describe('apply to branch', () => {
     fireEvent.click(screen.getByText('Fix it'));
     expect(screen.getByText('Changed files')).toBeInTheDocument();
     expect(screen.queryByText('Apply to branch')).not.toBeInTheDocument();
+  });
+});
+
+describe('errors inside the stream', () => {
+  const errorEvent = (message) => `data: ${JSON.stringify({ error: { message } })}\n\n`;
+  const GEMINI = "The 'gemini' model requires GEMINI_API_KEY to be configured on the router.";
+
+  it("shows the provider's error message sent in the stream", async () => {
+    installFetch({ [`POST ${CHAT_URL}`]: sseRes([delta(''), errorEvent(GEMINI), 'data: [DONE]\n\n']) });
+    await renderApp();
+    await sendText('hi');
+    await flush();
+    expect(storedConversations()[0].messages[1].content).toBe(`\n\n**⚠ Request failed.** ${GEMINI}`);
+  });
+
+  it("prefers that message over the browser's when the connection then drops", async () => {
+    const enc = new TextEncoder();
+    let n = 0;
+    const body = {
+      getReader: () => ({
+        read: async () => {
+          if (n++ === 0) return { done: false, value: enc.encode(errorEvent(GEMINI)) };
+          throw new TypeError('Load failed');
+        },
+      }),
+    };
+    installFetch({ [`POST ${CHAT_URL}`]: { ok: true, status: 200, body } });
+    await renderApp();
+    await sendText('hi');
+    await flush();
+    const content = storedConversations()[0].messages[1].content;
+    expect(content).toContain(GEMINI);
+    expect(content).not.toContain('Load failed');
+  });
+});
+
+describe('model changes', () => {
+  const reply = (content, model, provider = 'ollama') => ({ role: 'assistant', content, images: [], model, provider });
+  const ask = (content) => ({ role: 'user', content, images: [] });
+
+  it('notes where the model or provider changes between replies, display only', async () => {
+    saveConversations([
+      conv('c1', 'Kessel', [
+        ask('q0'),
+        { role: 'assistant', content: 'from before models were saved', images: [] },
+        ask('q1'),
+        reply('a1', 'auto'),
+        ask('q2'),
+        reply('a2', 'auto'),
+        ask('q3'),
+        reply('Request failed', 'anthropic'),
+        ask('q4'),
+        reply('a4', 'gpt-4o-mini', 'openai'),
+      ]),
+    ]);
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: sseRes([delta('a5')]),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Kessel'));
+
+    const notes = screen.getAllByRole('note').map((n) => n.textContent);
+    expect(notes).toEqual([
+      'Model changed: auto → anthropic',
+      'Model changed: anthropic (Cluster) → gpt-4o-mini (OpenAI)',
+    ]);
+
+    // A new reply records the current model; the notes are never sent to the model.
+    type('next');
+    fireEvent.click(screen.getByTitle('Send'));
+    await flush();
+    const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
+    expect(init.body).not.toContain('Model changed');
+    const last = storedConversations()[0].messages.at(-1);
+    expect(last).toMatchObject({ model: 'auto', provider: 'ollama' });
+    expect(screen.getAllByRole('note').at(-1)).toHaveTextContent(
+      'Model changed: gpt-4o-mini (OpenAI) → auto (Cluster)',
+    );
   });
 });
 

@@ -320,4 +320,14 @@ export const S = {
     userSelect: 'none',
     background: '#161b22',
   },
+  modelChange: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    margin: '2px 0 14px',
+    fontSize: 11.5,
+    color: '#8a8175',
+    whiteSpace: 'nowrap',
+  },
+  modelChangeRule: { flex: 1, height: 1, background: '#e6dfd1' },
 };

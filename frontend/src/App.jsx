@@ -22,6 +22,7 @@ import Settings from './components/Settings.jsx';
 import ProjectMenu from './components/ProjectMenu.jsx';
 import RepoPicker from './components/RepoPicker.jsx';
 import FileViewer from './components/FileViewer.jsx';
+import ModelChange from './components/ModelChange.jsx';
 import {
   chatRequest,
   chunkDelta,
@@ -33,7 +34,9 @@ import {
   modelsRequest,
   parseModelList,
   readSseStream,
+  streamError,
   conversationBody,
+  modelChange,
   REPOS_PATH,
   projectRef,
   repoFilesPath,
@@ -472,6 +475,12 @@ export default class App extends React.Component {
   removeDraftImage = (index) =>
     this.setState((st) => ({ draftImages: st.draftImages.filter((_, i) => i !== index) }));
 
+  /** A reply about to stream, recording the model and provider it was asked of. */
+  pendingReply() {
+    const { model, provider } = this.state.settings;
+    return { role: 'assistant', content: '', pending: true, model, provider };
+  }
+
   // ---------------------------------------------------------------- projects
 
   /** The project of the active chat, or the one chosen for a chat not started yet. */
@@ -633,7 +642,7 @@ export default class App extends React.Component {
           images: draftImages.map((i) => i.url),
           files: draftFiles,
         },
-        { role: 'assistant', content: '', pending: true },
+        this.pendingReply(),
       ],
     };
 
@@ -675,6 +684,7 @@ export default class App extends React.Component {
 
     this.controller = new AbortController();
     this.streamingId = conv.id;
+    let streamFailure = null;
 
     try {
       const res = await fetch(
@@ -700,13 +710,20 @@ export default class App extends React.Component {
       }
 
       await readSseStream(res.body, (json) => {
+        const failure = streamError(json);
+        if (failure) streamFailure = failure;
         const delta = chunkDelta(json);
         if (delta) this.appendDelta(delta);
         if (json.usage) this.setState({ usage: json.usage });
       });
+      if (streamFailure) throw new Error(streamFailure);
       this.finalize();
     } catch (err) {
-      if (err.name !== 'AbortError') this.appendDelta(`\n\n**⚠ Request failed.** ${err.message}`);
+      // The provider's own error (sent in the stream) explains more than the browser's
+      // "Load failed" / "network error" when the connection drops right after it.
+      if (err.name !== 'AbortError') {
+        this.appendDelta(`\n\n**⚠ Request failed.** ${streamFailure || err.message}`);
+      }
       this.finalize();
     }
   }
@@ -773,7 +790,7 @@ export default class App extends React.Component {
     if (this.state.streaming || !conv) return;
     let messages = [...conv.messages];
     if (messages.at(-1)?.role === 'assistant') messages = messages.slice(0, -1);
-    messages.push({ role: 'assistant', content: '', pending: true });
+    messages.push(this.pendingReply());
 
     this.forceScroll = true;
     this.setState(
@@ -795,7 +812,7 @@ export default class App extends React.Component {
     const messages = [
       ...conv.messages.slice(0, index),
       { role: 'user', content: text, images: previous?.images || [], files: previous?.files || [] },
-      { role: 'assistant', content: '', pending: true },
+      this.pendingReply(),
     ];
 
     this.forceScroll = true;
@@ -955,13 +972,17 @@ export default class App extends React.Component {
                   maxWidth: isMobile ? '100%' : '78%',
                 }}
               >
-                {messages.map((m, i) => (
-                  <div key={i} className="sp-fade">
-                    {m.role === 'user'
-                      ? <UserMessage app={this} m={m} index={i} />
-                      : <AssistantMessage app={this} m={m} index={i} isLast={i === messages.length - 1} />}
-                  </div>
-                ))}
+                {messages.map((m, i) => {
+                  const change = m.role === 'assistant' ? modelChange(messages, i) : null;
+                  return (
+                    <div key={i} className="sp-fade">
+                      {change && <ModelChange from={change.from} to={change.to} />}
+                      {m.role === 'user'
+                        ? <UserMessage app={this} m={m} index={i} />
+                        : <AssistantMessage app={this} m={m} index={i} isLast={i === messages.length - 1} />}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

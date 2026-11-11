@@ -65,6 +65,22 @@ A locked-down custom endpoint may need a small reverse proxy that adds CORS head
 Your API key never leaves the browser except in the `Authorization` header sent to the
 provider you configured.
 
+## Model change notes
+
+Each reply records the model and provider it was asked of (`model`, `provider` on the message,
+saved with the conversation). Where a reply's model or provider differs from the previous reply
+that recorded one, a thin divider above it reads "Model changed: auto → gemini" (with the
+providers' names when the provider changed too). The note is display only: it is never sent to a
+model and has no actions. Replies saved before November 2026 have no model, so they get no note.
+
+## Errors
+
+A failed request ends the reply with **⚠ Request failed.** and the reason: the provider's HTTP
+error, or an error the provider sends inside the stream (`data: {"error": {"message": …}}`, as
+the cluster router does for a model it can't run, e.g. "The 'gemini' model requires
+GEMINI_API_KEY…"). The provider's message wins over the browser's own ("Load failed", "Failed to
+fetch") when the connection drops right after it.
+
 ## Coding: files, diffs, projects, apply
 
 - **File attachments.** The + button takes images and text files. A text file (up to 200 KB, no

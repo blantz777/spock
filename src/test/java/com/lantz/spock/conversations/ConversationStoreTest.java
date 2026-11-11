@@ -168,6 +168,21 @@ class ConversationStoreTest {
     }
 
     @Test
+    @DisplayName("keeps a reply's model and provider, and leaves them out when absent")
+    void preservesModel() throws Exception {
+      final ConversationMessage reply =
+          new ConversationMessage("assistant", "hi", null, null, "gemini", "ollama");
+      store.save("m1", "Models", List.of(new ConversationMessage("user", "q", null), reply));
+
+      final List<ConversationMessage> read = store.list().get(0).messages();
+      assertEquals("gemini", read.get(1).model());
+      assertEquals("ollama", read.get(1).provider());
+      assertEquals(null, read.get(0).model());
+      final String json = java.nio.file.Files.readString(dir.resolve("m1.json"));
+      assertEquals(1, json.split("\"model\"", -1).length - 1);
+    }
+
+    @Test
     @DisplayName("rejects a path-traversal id")
     void rejectsPathTraversalId() {
       assertThrows(IllegalArgumentException.class, () -> store.save("../evil", "x", List.of()));

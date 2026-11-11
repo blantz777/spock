@@ -317,6 +317,17 @@ McpService: tools refreshed [+review_file, +document_file, …, +git_push_delete
 The repo list now answers `{"repos":[…]}`. Spock's own MCP session to the router recovers by itself
 from the restart.
 
+## 7. Model change notes (in the browser)
+
+1. In any chat, send a message on `auto`.
+2. Choose another model in the header (for example `coder`), then send another message.
+3. Above the second reply, a thin divider reads `Model changed: auto → coder`. A failed reply
+   ("Request failed …") gets one too, so you can tell which model failed.
+4. Switch the provider in **Settings** (for example to OpenAI) and send. The note names both
+   providers: `coder (Cluster) → gpt-4o-mini (OpenAI)`.
+5. Reload the page: the notes come back (the model is saved with each reply). In the browser's
+   developer tools, the request to `/chat/completions` contains no "Model changed" text.
+
 ## Cleaning up
 
 List any `git-agent/*` branches left on a repo's server:
