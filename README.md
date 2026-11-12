@@ -90,5 +90,5 @@ deploy/com.lantz.spock.plist              launchd system daemon
 deploy.sh / restart.sh / run.sh           deploy, restart, foreground run
 ```
 
-It uses the `lantz.app-conventions` plugin from `../build-logic`: Java 21, Spotless, PMD, and the
+It uses the `lantz.app-conventions` plugin from `../build-logic`: Java 27, Spotless, PMD, and the
 JaCoCo LINE and BRANCH gate at 95%.
