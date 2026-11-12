@@ -183,6 +183,15 @@ class ConversationStoreTest {
     }
 
     @Test
+    @DisplayName("keeps a conversation's model choice through save, reload and rename")
+    void preservesModelChoice() {
+      store.save("mc1", "Chat", List.of(), null, new ModelChoice("coder", "ollama"));
+      store.rename("mc1", "Renamed");
+      assertEquals(new ModelChoice("coder", "ollama"), store.list().get(0).modelChoice());
+      assertEquals(null, new ConversationRecord("x", "t", List.of(), 1L, null).modelChoice());
+    }
+
+    @Test
     @DisplayName("rejects a path-traversal id")
     void rejectsPathTraversalId() {
       assertThrows(IllegalArgumentException.class, () -> store.save("../evil", "x", List.of()));

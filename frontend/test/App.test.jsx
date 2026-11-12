@@ -191,7 +191,7 @@ describe('startup', () => {
     await flush();
     expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'PUT')).toBe(false);
 
-    fireEvent.click(screen.getByTitle('Stop'));
+    fireEvent.click(screen.getByTitle('Stop (Esc or Ctrl+C)'));
     await flush();
     expect(fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')).toHaveLength(1);
   });
@@ -489,6 +489,7 @@ describe('sending and streaming', () => {
           provider: 'ollama',
         },
       ],
+      modelChoice: { model: 'auto', provider: 'ollama' },
     });
     expect(JSON.parse(localStorage.getItem('spock.promptHistory'))).toEqual(['Hi Spock']);
   });
@@ -506,7 +507,7 @@ describe('sending and streaming', () => {
       });
       expect(document.querySelector('.sp-pulse').textContent).toMatch(/^\d\.\ds$/);
 
-      fireEvent.click(screen.getByTitle('Stop'));
+      fireEvent.click(screen.getByTitle('Stop (Esc or Ctrl+C)'));
       await flush();
       expect(screen.getByTitle('Send')).toBeInTheDocument();
       expect(screen.queryByText('Reasoning…')).not.toBeInTheDocument();
@@ -516,6 +517,41 @@ describe('sending and streaming', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('Escape or Ctrl+C stops a streaming reply; not while a dialog is open or text is selected', async () => {
+    const fetchMock = installFetch({ [`POST ${CHAT_URL}`]: hangUntilAborted });
+    await renderApp();
+    const aborted = () => callsTo(fetchMock, 'POST', CHAT_URL).at(-1)[1].signal.aborted;
+
+    // Keys do nothing when nothing is streaming.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'c', ctrlKey: true });
+
+    await sendText('one');
+    fireEvent.keyDown(window, { key: 'x' });
+    fireEvent.keyDown(window, { key: 'c', metaKey: true, ctrlKey: true }); // not plain Ctrl+C
+    expect(aborted()).toBe(false);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await flush();
+    expect(aborted()).toBe(true);
+    expect(screen.getByTitle('Send')).toBeInTheDocument();
+
+    await sendText('two');
+    // Escape with a dialog or menu open leaves the reply running.
+    fireEvent.click(document.querySelector('.sp-model-btn'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(aborted()).toBe(false);
+    fireEvent.click(document.querySelector('.sp-model-btn'));
+    // Ctrl+C with text selected is a copy, not a stop.
+    const selection = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'picked' });
+    fireEvent.keyDown(window, { key: 'c', ctrlKey: true });
+    expect(aborted()).toBe(false);
+    selection.mockReturnValue({ toString: () => '' });
+    fireEvent.keyDown(window, { key: 'C', ctrlKey: true });
+    await flush();
+    expect(aborted()).toBe(true);
+    selection.mockRestore();
   });
 
   it('deleting the conversation mid-reply aborts its request and does not save it', async () => {
@@ -550,8 +586,8 @@ describe('sending and streaming', () => {
     await flush();
 
     expect(init.signal.aborted).toBe(false);
-    expect(screen.getByTitle('Stop')).toBeInTheDocument();
-    fireEvent.click(screen.getByTitle('Stop'));
+    expect(screen.getByTitle('Stop (Esc or Ctrl+C)')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Stop (Esc or Ctrl+C)'));
     await flush();
   });
 
@@ -1352,6 +1388,113 @@ describe('errors inside the stream', () => {
   });
 });
 
+describe('per-chat model', () => {
+  const reply = (content, model, provider = 'ollama') => ({ role: 'assistant', content, images: [], model, provider });
+  const ask = (content) => ({ role: 'user', content, images: [] });
+  const modelButton = () => document.querySelector('.sp-model-btn');
+
+  it('opening a chat restores its model on the same provider, and remembers a new choice', async () => {
+    saveConversations([
+      conv('c1', 'Gemini chat', [ask('q'), reply('a', 'gemini')]),
+      conv('c2', 'Old chat', [ask('q'), { role: 'assistant', content: 'a', images: [] }]),
+    ]);
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      'http://router/v1/models': jsonRes({ data: [{ id: 'auto' }, { id: 'coder' }] }),
+    });
+    await renderApp();
+    expect(modelButton()).toHaveTextContent('auto');
+
+    fireEvent.click(screen.getByText('Gemini chat'));
+    expect(modelButton()).toHaveTextContent('gemini');
+    expect(JSON.parse(localStorage.getItem('spock.settings')).model).toBe('gemini');
+
+    // An older chat with no recorded model leaves the current one alone.
+    fireEvent.click(screen.getByText('Old chat'));
+    expect(modelButton()).toHaveTextContent('gemini');
+
+    // Picking a model in a chat is remembered on that chat, even before sending.
+    fireEvent.click(screen.getByText('Gemini chat'));
+    fireEvent.click(modelButton());
+    await flush();
+    fireEvent.click(screen.getByText('coder'));
+    expect(storedConversations().find((c) => c.id === 'c1').modelChoice).toEqual({
+      model: 'coder',
+      provider: 'ollama',
+    });
+    expect(
+      fetchMock.mock.calls.some(([u, i = {}]) => u === '/api/conversations/c1' && i.method === 'PUT'),
+    ).toBe(true);
+    fireEvent.click(screen.getByText('Old chat'));
+    fireEvent.click(screen.getByText('Gemini chat'));
+    expect(modelButton()).toHaveTextContent('coder');
+
+    // A new chat keeps the last choice.
+    fireEvent.click(screen.getByText('New chat'));
+    expect(modelButton()).toHaveTextContent('coder');
+  });
+
+  it('a chat on another provider gets a notice; Switch applies a keyless provider directly', async () => {
+    saveConversations([
+      {
+        ...conv('c1', 'Cluster chat', [ask('q'), reply('a', 'coder', 'ollama')]),
+        modelChoice: { model: 'coder', provider: 'ollama' },
+      },
+    ]);
+    localStorage.setItem(
+      'spock.settings',
+      JSON.stringify({ provider: 'openai', baseUrl: 'https://api.openai.com/v1', apiKey: 'sk-x', model: 'gpt-4o-mini' }),
+    );
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    await renderApp();
+    fireEvent.click(screen.getByText('Cluster chat'));
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent("This chat used coder on Cluster; you're on OpenAI.");
+    expect(modelButton()).toHaveTextContent('gpt-4o-mini');
+
+    fireEvent.click(within(notice).getByText('Switch'));
+    expect(modelButton()).toHaveTextContent('coder');
+    const settings = JSON.parse(localStorage.getItem('spock.settings'));
+    expect(settings).toMatchObject({ provider: 'ollama', baseUrl: 'http://router/v1', model: 'coder' });
+    expect(screen.queryByText(/This chat used/)).not.toBeInTheDocument();
+  });
+
+  it('Switch to a provider that needs a key opens Settings; Keep current dismisses', async () => {
+    saveConversations([
+      conv('c1', 'OpenAI chat', [ask('q'), reply('a', 'gpt-4o-mini', 'openai')]),
+      conv('c2', 'Custom chat', [ask('q'), reply('a', 'm', 'some-gateway')]),
+    ]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    await renderApp();
+
+    fireEvent.click(screen.getByText('OpenAI chat'));
+    fireEvent.click(within(screen.getByRole('status')).getByText('Keep current'));
+    expect(screen.queryByText(/This chat used/)).not.toBeInTheDocument();
+    expect(modelButton()).toHaveTextContent('auto');
+
+    fireEvent.click(screen.getByText('Custom chat'));
+    expect(screen.getByRole('status')).toHaveTextContent('This chat used m on some-gateway');
+    fireEvent.click(screen.getByText('OpenAI chat'));
+    fireEvent.click(within(screen.getByRole('status')).getByText('Switch'));
+    expect(screen.getByDisplayValue('https://api.openai.com/v1')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('gpt-4o-mini')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Save'));
+    expect(JSON.parse(localStorage.getItem('spock.settings'))).toMatchObject({
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+    });
+    expect(storedConversations().find((c) => c.id === 'c1').modelChoice).toEqual({
+      model: 'gpt-4o-mini',
+      provider: 'openai',
+    });
+
+    // Switch for an unknown provider only opens Settings with the model filled in.
+    fireEvent.click(screen.getByText('Custom chat'));
+    fireEvent.click(within(screen.getByRole('status')).getByText('Switch'));
+    expect(screen.getByDisplayValue('m')).toBeInTheDocument();
+  });
+});
+
 describe('model changes', () => {
   const reply = (content, model, provider = 'ollama') => ({ role: 'assistant', content, images: [], model, provider });
   const ask = (content) => ({ role: 'user', content, images: [] });
@@ -1490,7 +1633,7 @@ describe('message actions', () => {
     expect(callsTo(fetchMock, 'POST', CHAT_URL)).toHaveLength(1);
     expect(screen.getByDisplayValue('changed')).toBeInTheDocument(); // the edit stays open
     expect(screen.getByText('reply')).toBeInTheDocument();
-    fireEvent.click(screen.getByTitle('Stop'));
+    fireEvent.click(screen.getByTitle('Stop (Esc or Ctrl+C)'));
     await flush();
   });
 

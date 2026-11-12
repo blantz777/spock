@@ -56,7 +56,7 @@ class ConversationControllerTest {
       final List<ConversationMessage> messages =
           List.of(new ConversationMessage("user", "hi", null));
       final ConversationRecord saved = record("c1", "Hello");
-      when(store.save("c1", "Hello", messages, null)).thenReturn(saved);
+      when(store.save("c1", "Hello", messages, null, null)).thenReturn(saved);
 
       final ResponseEntity<ConversationRecord> result =
           controller.save("c1", new ConversationController.UpsertRequest("Hello", messages));
@@ -69,7 +69,7 @@ class ConversationControllerTest {
     @Test
     @DisplayName("returns 400 for an invalid id")
     void returns400ForInvalidId() {
-      when(store.save(eq("../evil"), any(), any(), any()))
+      when(store.save(eq("../evil"), any(), any(), any(), any()))
           .thenThrow(new IllegalArgumentException("bad id"));
 
       final ResponseEntity<ConversationRecord> result =

@@ -66,7 +66,8 @@ public class ConversationController {
   public ResponseEntity<ConversationRecord> save(
       @PathVariable final String id, @RequestBody final UpsertRequest body) {
     try {
-      return ResponseEntity.ok(store.save(id, body.title(), body.messages(), body.project()));
+      return ResponseEntity.ok(
+          store.save(id, body.title(), body.messages(), body.project(), body.modelChoice()));
     } catch (IllegalArgumentException e) {
       return ResponseEntity.badRequest().build();
     }
@@ -115,8 +116,10 @@ public class ConversationController {
    * @param title the conversation title
    * @param messages the full message history
    * @param project the repo and branch the conversation works in, or {@code null}
+   * @param modelChoice the model the conversation was last using, or {@code null}
    */
-  public record UpsertRequest(String title, List<ConversationMessage> messages, Project project) {
+  public record UpsertRequest(
+      String title, List<ConversationMessage> messages, Project project, ModelChoice modelChoice) {
 
     /**
      * A request without a project.
@@ -125,7 +128,7 @@ public class ConversationController {
      * @param messages the full message history
      */
     public UpsertRequest(final String title, final List<ConversationMessage> messages) {
-      this(title, messages, null);
+      this(title, messages, null, null);
     }
   }
 

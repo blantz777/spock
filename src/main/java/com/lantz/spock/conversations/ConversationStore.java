@@ -110,9 +110,31 @@ public class ConversationStore {
       final String title,
       final List<ConversationMessage> messages,
       final Project project) {
+    return save(id, title, messages, project, null);
+  }
+
+  /**
+   * Creates or overwrites a conversation with its project and model, as {@link #save(String,
+   * String, List)}.
+   *
+   * @param id the conversation id; must not contain path separators
+   * @param title the conversation title
+   * @param messages the full message history
+   * @param project the repo and branch it works in, or {@code null}
+   * @param modelChoice the model it was last using, or {@code null}
+   * @return the saved record, including the server-stamped timestamp
+   * @throws IllegalArgumentException if {@code id} is blank or looks like a path-traversal attempt
+   */
+  public ConversationRecord save(
+      final String id,
+      final String title,
+      final List<ConversationMessage> messages,
+      final Project project,
+      final ModelChoice modelChoice) {
     synchronized (this) {
       final ConversationRecord record =
-          new ConversationRecord(id, title, messages, Instant.now().toEpochMilli(), project);
+          new ConversationRecord(
+              id, title, messages, Instant.now().toEpochMilli(), project, modelChoice);
       writeRecord(fileFor(id), record);
       return record;
     }
@@ -140,7 +162,12 @@ public class ConversationStore {
       }
       final ConversationRecord renamed =
           new ConversationRecord(
-              id, title, existing.messages(), Instant.now().toEpochMilli(), existing.project());
+              id,
+              title,
+              existing.messages(),
+              Instant.now().toEpochMilli(),
+              existing.project(),
+              existing.modelChoice());
       writeRecord(file, renamed);
       return Optional.of(renamed);
     }

@@ -73,6 +73,15 @@ that recorded one, a thin divider above it reads "Model changed: auto → gemini
 providers' names when the provider changed too). The note is display only: it is never sent to a
 model and has no actions. Replies saved before November 2026 have no model, so they get no note.
 
+**Each chat keeps its model.** A chat records its model choice (`modelChoice`, saved with it) on
+every send and whenever you pick a model or save Settings in it; a chat without one uses its last
+reply's model. Opening a chat puts that model back in the header when it's on the current
+provider. When it's on another provider (whose URL and key differ), a notice above the composer
+says "This chat used … on …" with **Switch** (applied directly for a provider without a key, like
+the cluster; otherwise Settings opens on that provider with the model filled in) and **Keep
+current**. A new chat keeps the last choice. Chats from before models were recorded don't change
+the model.
+
 ## Errors
 
 A failed request ends the reply with **⚠ Request failed.** and the reason: the provider's HTTP
@@ -159,7 +168,8 @@ Defaults live in `App.defaultProps` (`src/App.jsx`) — pass them to `<App />` i
 with a `ReadableStream` reader, and parses SSE `data:` lines, appending each
 `choices[0].delta.content` to the trailing assistant message. `stream_options.include_usage`
 supplies the token counts shown in the header. An `AbortController` backs the stop
-button. Providers that ignore `stream: true` fall back to a single JSON completion.
+button. Providers that ignore `stream: true` fall back to a single JSON completion. **Escape** or **Ctrl+C** stops a streaming reply too: Ctrl+C only when no text is selected
+(so copying works), and Escape only when no dialog or menu is open (Escape closes that first).
 
 Elapsed time ticks every 100ms during a response and is stored on the message as
 `duration` when it finishes.

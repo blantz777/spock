@@ -15,6 +15,7 @@ import {
   toPersistableMessages,
   conversationBody,
   modelChange,
+  conversationModel,
   streamError,
   projectRef,
   repoFilePath,
@@ -219,6 +220,24 @@ describe('streamError', () => {
     expect(streamError({ error: { code: 7 } })).toBe('{"code":7}');
     expect(streamError({ choices: [] })).toBeNull();
     expect(streamError(null)).toBeNull();
+  });
+});
+
+describe('conversationModel', () => {
+  it('prefers the chosen model, then the last reply that recorded one', () => {
+    const msgs = [
+      { role: 'assistant', content: 'a', model: 'auto', provider: 'ollama' },
+      { role: 'assistant', content: 'b' },
+    ];
+    expect(conversationModel({ messages: msgs })).toEqual({ model: 'auto', provider: 'ollama' });
+    expect(conversationModel({ messages: msgs, modelChoice: { model: 'coder', provider: 'ollama' } }))
+      .toEqual({ model: 'coder', provider: 'ollama' });
+    expect(conversationModel({ messages: [{ role: 'user', content: 'q' }] })).toBeNull();
+    expect(conversationModel(null)).toBeNull();
+    expect(conversationBody({ title: 't', messages: [], modelChoice: { model: 'x' } }).modelChoice)
+      .toEqual({ model: 'x' });
+    expect(fromRemoteConversations([{ id: 'a', modelChoice: { model: 'x' } }])[0].modelChoice)
+      .toEqual({ model: 'x' });
   });
 });
 

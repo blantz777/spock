@@ -14,11 +14,17 @@ import java.util.List;
  * @param updatedAt epoch-millis timestamp, stamped by the server on every save or rename — never
  *     trusted from the client
  * @param project the repo and branch the conversation works in, or {@code null}
+ * @param modelChoice the model the conversation was last using, or {@code null}
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ConversationRecord(
-    String id, String title, List<ConversationMessage> messages, long updatedAt, Project project) {
+    String id,
+    String title,
+    List<ConversationMessage> messages,
+    long updatedAt,
+    Project project,
+    ModelChoice modelChoice) {
 
   /** Defaults a {@code null} {@code messages} list to empty and makes it unmodifiable. */
   public ConversationRecord {
@@ -40,6 +46,24 @@ public record ConversationRecord(
       final String title,
       final List<ConversationMessage> messages,
       final long updatedAt) {
-    this(id, title, messages, updatedAt, null);
+    this(id, title, messages, updatedAt, null, null);
+  }
+
+  /**
+   * A conversation without a recorded model.
+   *
+   * @param id the conversation id
+   * @param title the title
+   * @param messages the messages
+   * @param updatedAt epoch-millis timestamp
+   * @param project the repo and branch it works in, or {@code null}
+   */
+  public ConversationRecord(
+      final String id,
+      final String title,
+      final List<ConversationMessage> messages,
+      final long updatedAt,
+      final Project project) {
+    this(id, title, messages, updatedAt, project, null);
   }
 }

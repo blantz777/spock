@@ -327,6 +327,13 @@ from the restart.
    providers: `coder (Cluster) → gpt-4o-mini (OpenAI)`.
 5. Reload the page: the notes come back (the model is saved with each reply). In the browser's
    developer tools, the request to `/chat/completions` contains no "Model changed" text.
+6. **Each chat keeps its model.** Pick `coder` in one chat and `auto` in another (you don't need to
+   send). Switching between them in the sidebar switches the header's model each time. **New chat**
+   keeps the last one chosen.
+7. In a chat whose last reply used the cluster, switch the provider to OpenAI in **Settings**, then
+   open another cluster chat. A notice above the composer reads "This chat used … on Cluster;
+   you're on OpenAI." **Switch** goes back to the cluster and that model; **Keep current**
+   dismisses it.
 
 ## Cleaning up
 

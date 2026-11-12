@@ -1,6 +1,7 @@
 import React from 'react';
 import { S } from '../styles.js';
 import FileChips from './FileChips.jsx';
+import ModelNotice from './ModelNotice.jsx';
 import { CONTEXT_WARN_CHARS, attachedChars, formatSize } from '../attachments.js';
 
 /** Extracted from App: renders with the App instance's state and handlers. */
@@ -58,6 +59,7 @@ export default function Composer({ app }) {
           </div>
         )}
 
+        {!!app.state.modelNotice && <ModelNotice app={app} />}
         {draftFiles.length > 0 && (
           <div style={{ marginBottom: 9 }}>
             <FileChips files={draftFiles} onRemove={app.removeDraftFile} onView={app.viewFile} />
@@ -135,7 +137,7 @@ export default function Composer({ app }) {
 
           {streaming ? (
             <button
-              title="Stop"
+              title="Stop (Esc or Ctrl+C)"
               onClick={app.stop}
               style={{
                 width: 36,

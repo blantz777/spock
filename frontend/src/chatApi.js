@@ -161,6 +161,21 @@ export function toPersistableMessages(messages) {
   }));
 }
 
+/**
+ * The model a conversation was last using, {model, provider}: the one chosen in it (recorded on
+ * every send and model change), else its last reply's, else null (chats from before models were
+ * recorded).
+ */
+export function conversationModel(conv) {
+  if (conv?.modelChoice?.model) return conv.modelChoice;
+  const messages = conv?.messages || [];
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role === 'assistant' && m.model) return { model: m.model, provider: m.provider };
+  }
+  return null;
+}
+
 /** A reply's model for display: the model, plus the provider's name when that differs. */
 function modelLabel(m, withProvider) {
   const name = m.model || 'unknown model';
@@ -186,12 +201,13 @@ export function modelChange(messages, index) {
   return null;
 }
 
-/** The PUT body that saves a conversation: title, messages and (when set) its project. */
+/** The PUT body that saves a conversation: title, messages, and its project and model when set. */
 export function conversationBody(conv) {
   return {
     title: conv.title,
     messages: toPersistableMessages(conv.messages),
     ...(conv.project ? { project: conv.project } : {}),
+    ...(conv.modelChoice ? { modelChoice: conv.modelChoice } : {}),
   };
 }
 
@@ -204,6 +220,7 @@ export function fromRemoteConversations(remote) {
     messages: r.messages || [],
     updatedAt: r.updatedAt || 0,
     ...(r.project ? { project: r.project } : {}),
+    ...(r.modelChoice ? { modelChoice: r.modelChoice } : {}),
   }));
 }
 

@@ -330,4 +330,16 @@ export const S = {
     whiteSpace: 'nowrap',
   },
   modelChangeRule: { flex: 1, height: 1, background: '#e6dfd1' },
+  modelNotice: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 9,
+    padding: '8px 12px',
+    border: '1px solid #e6dfd1',
+    borderRadius: 10,
+    background: '#fbf8f1',
+    fontSize: 12.5,
+    color: '#4a443d',
+  },
 };

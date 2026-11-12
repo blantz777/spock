@@ -36,6 +36,7 @@ import {
   readSseStream,
   streamError,
   conversationBody,
+  conversationModel,
   modelChange,
   REPOS_PATH,
   projectRef,
@@ -66,6 +67,7 @@ export default class App extends React.Component {
     // Project workspaces: the project for a chat not started yet, and the two pickers.
     draftProject: null,
     viewingFile: null, // { path, content, blob? } shown read-only
+    modelNotice: null, // { model, provider } a chat used on another provider
     projectMenu: null, // { repos, repo, branch, error } while open
     repoPicker: null, // { files, filter, loading, error } while open
     streaming: false,
@@ -146,11 +148,13 @@ export default class App extends React.Component {
     // offline-friendly cache for instant first paint.
     this.loadConversationsRemote();
     this.handleResize();
+    window.addEventListener('keydown', this.handleStopKey);
     window.addEventListener('resize', this.handleResize);
   }
 
   componentWillUnmount() {
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('keydown', this.handleStopKey);
     clearInterval(this.tickTimer);
     if (this.controller) this.controller.abort();
   }
@@ -285,12 +289,92 @@ export default class App extends React.Component {
   // --------------------------------------------------------------- navigation
 
   newChat = () =>
-    this.setState({ activeId: null, sidebarOpen: false, usage: null }, this.focusComposer);
+    this.setState(
+      { activeId: null, sidebarOpen: false, usage: null, modelNotice: null },
+      this.focusComposer,
+    );
 
   selectConv = (id) => {
     this.forceScroll = true;
-    this.setState({ activeId: id, sidebarOpen: false }, this.focusComposer);
+    this.setState({ activeId: id, sidebarOpen: false }, () => {
+      this.applyConversationModel();
+      this.focusComposer();
+    });
   };
+
+  // ------------------------------------------------------------------ per-chat model
+
+  /** The model and provider in use now, as a chat records them. */
+  currentModelChoice() {
+    const { model, provider } = this.state.settings;
+    return { model, provider };
+  }
+
+  /**
+   * Puts the opened chat's model back: on the same provider the header switches to it; on another
+   * provider (whose URL and key would change) a notice offers the switch instead.
+   */
+  applyConversationModel() {
+    const want = conversationModel(this.activeConv());
+    const { settings } = this.state;
+    if (!want || (want.model === settings.model && (!want.provider || want.provider === settings.provider))) {
+      this.setState({ modelNotice: null });
+      return;
+    }
+    if (!want.provider || want.provider === settings.provider) {
+      const next = { ...settings, model: want.model };
+      this.setState({ settings: next, modelNotice: null });
+      this.persistSettings(next);
+      return;
+    }
+    this.setState({ modelNotice: want });
+  }
+
+  /** Remembers the current model on the active chat (when you pick one in it). */
+  rememberModel() {
+    const conv = this.activeConv();
+    if (!conv) return;
+    const modelChoice = this.currentModelChoice();
+    this.setState(
+      (st) => ({
+        conversations: st.conversations.map((c) =>
+          c.id === conv.id ? { ...c, modelChoice, updatedAt: Date.now() } : c,
+        ),
+      }),
+      () => {
+        this.persistConversations();
+        this.syncConversationRemote(conv.id);
+      },
+    );
+  }
+
+  /**
+   * Switches to the model a chat used on another provider: directly when that provider needs no
+   * key (the cluster), else by opening Settings on it with the model filled in.
+   */
+  switchToNoticeModel = () => {
+    const { model, provider } = this.state.modelNotice;
+    const preset = PRESETS[provider];
+    if (preset && !preset.needsKey) {
+      const settings = {
+        ...this.state.settings,
+        provider,
+        baseUrl: presetBaseUrl(provider, this.state.clusterBaseUrl) || this.state.settings.baseUrl,
+        model,
+      };
+      this.setState({ settings, modelNotice: null, models: [] });
+      this.persistSettings(settings);
+      return;
+    }
+    if (preset) this.setProvider(provider);
+    this.setState((st) => ({
+      settings: { ...st.settings, model },
+      modelNotice: null,
+      showSettings: true,
+    }));
+  };
+
+  dismissModelNotice = () => this.setState({ modelNotice: null });
 
   /**
    * After switching conversations, puts the cursor back in the message box (the sidebar entries
@@ -375,6 +459,33 @@ export default class App extends React.Component {
   };
 
   // ----------------------------------------------------------------- composer
+
+  /** Whether a dialog or menu is open (Escape belongs to it then). */
+  overlayOpen() {
+    const st = this.state;
+    return !!(
+      st.showSettings ||
+      st.showModelMenu ||
+      st.projectMenu ||
+      st.repoPicker ||
+      st.viewingFile ||
+      st.pendingDelete
+    );
+  }
+
+  /**
+   * While a reply streams, Escape or Ctrl+C stops it — Ctrl+C only when no text is selected, so
+   * copying still works, and Escape only when no dialog or menu is open (it closes that first).
+   */
+  handleStopKey = (e) => {
+    if (!this.state.streaming) return;
+    const escape = e.key === 'Escape' && !this.overlayOpen();
+    const ctrlC =
+      e.ctrlKey && !e.metaKey && (e.key === 'c' || e.key === 'C') && !window.getSelection()?.toString();
+    if (!escape && !ctrlC) return;
+    e.preventDefault();
+    this.stop();
+  };
 
   handleKeyDown = (e) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Escape') {
@@ -634,6 +745,7 @@ export default class App extends React.Component {
           ? (text || draftFiles[0]?.path || 'Image').slice(0, 44)
           : conv.title,
       updatedAt: Date.now(),
+      modelChoice: this.currentModelChoice(),
       messages: [
         ...conv.messages,
         {
@@ -795,7 +907,9 @@ export default class App extends React.Component {
     this.forceScroll = true;
     this.setState(
       (st) => ({
-        conversations: st.conversations.map((c) => (c.id === conv.id ? { ...c, messages } : c)),
+        conversations: st.conversations.map((c) =>
+          c.id === conv.id ? { ...c, messages, modelChoice: this.currentModelChoice() } : c,
+        ),
         streaming: true,
         usage: null,
       }),
@@ -818,7 +932,9 @@ export default class App extends React.Component {
     this.forceScroll = true;
     this.setState(
       (st) => ({
-        conversations: st.conversations.map((c) => (c.id === conv.id ? { ...c, messages } : c)),
+        conversations: st.conversations.map((c) =>
+          c.id === conv.id ? { ...c, messages, modelChoice: this.currentModelChoice() } : c,
+        ),
         editingIndex: -1,
         editText: '',
         streaming: true,
@@ -849,7 +965,8 @@ export default class App extends React.Component {
   saveSettings = () => {
     this.persistSettings(this.state.settings);
     const resume = this.state.settingsPrompt && this.isConfigured();
-    this.setState({ showSettings: false, settingsPrompt: false }, () => {
+    this.setState({ showSettings: false, settingsPrompt: false, modelNotice: null }, () => {
+      this.rememberModel();
       if (resume) this.send();
     });
   };
@@ -880,7 +997,7 @@ export default class App extends React.Component {
 
   chooseModel = (model) => {
     const settings = { ...this.state.settings, model };
-    this.setState({ settings, showModelMenu: false });
+    this.setState({ settings, showModelMenu: false, modelNotice: null }, () => this.rememberModel());
     this.persistSettings(settings);
   };
 
