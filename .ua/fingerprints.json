@@ -1,11 +1,21 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "",
-  "generatedAt": "2026-11-09T21:00:40.082Z",
+  "gitCommitHash": "eb0f8f6081e385d8b972d0722555416bc68c620c",
+  "generatedAt": "2026-11-13T19:43:12.423Z",
   "files": {
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "95509609466e1fe9a81f37344c8db86c13b4be46d15d658b0cfcbdabf32e8c58",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 95,
+      "hasStructuralAnalysis": true
+    },
     "build.gradle": {
       "filePath": "build.gradle",
-      "contentHash": "5a38806010168de8ad42a6c5ef1f780300c8677b576e2fe36c8c9a5a3845f112",
+      "contentHash": "ec0b8695926a3d46c0c4cbbc7fb7d0860a629ba7fd4849b2aba8646a9ddb0dd1",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -15,7 +25,7 @@
     },
     "deploy.sh": {
       "filePath": "deploy.sh",
-      "contentHash": "a3cad1acbe392266f8db4451eff905109af0234d3ef560f0e094a3cc95fad0b4",
+      "contentHash": "ba33ce851542c42a24979c94a77567f35820c8a7be43612fdd9408aa2c086518",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -25,7 +35,7 @@
     },
     "deploy/com.lantz.spock.plist": {
       "filePath": "deploy/com.lantz.spock.plist",
-      "contentHash": "49494739b62724714bb490c373a5507e47e689b4764c088df63f317088cb1e18",
+      "contentHash": "1068ccbcaea88a99e66fba6cac706ec351af0e48605892d06b6abde923152513",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -33,14 +43,24 @@
       "totalLines": 65,
       "hasStructuralAnalysis": false
     },
-    "frontend/README.md": {
-      "filePath": "frontend/README.md",
-      "contentHash": "5d93b4d711d7aa5648421f24edd3074ea380328858fa3fcd87a6ebf2ae9efdd9",
+    "docs/TESTING.md": {
+      "filePath": "docs/TESTING.md",
+      "contentHash": "c57e843d234080044470b5287c1c13734a3a92290a9b5f045885c36bd176bd61",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 119,
+      "totalLines": 366,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/README.md": {
+      "filePath": "frontend/README.md",
+      "contentHash": "3c5c9fa6f5039f806bde8037e5a480adbb68a95aed9550e1ab78a2f3ddcd308e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 183,
       "hasStructuralAnalysis": true
     },
     "frontend/index.html": {
@@ -55,17 +75,17 @@
     },
     "frontend/package.json": {
       "filePath": "frontend/package.json",
-      "contentHash": "1a0fb0b9b13bc863809466112325f95e993f5075bf5020cbb79cd0d3ddda9649",
+      "contentHash": "ba3d58dd4be481f7ab4a1a11c69fb0d4a764b1f2b9384033bbd884e7909488eb",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 31,
+      "totalLines": 32,
       "hasStructuralAnalysis": true
     },
     "frontend/src/App.jsx": {
       "filePath": "frontend/src/App.jsx",
-      "contentHash": "0966adfa23202c3fdfaf89cb6fb888bc14098136ae4fb2c0ffd3026333ceff3d",
+      "contentHash": "160604962044a31fec96e0f30d9d6f6053233fc2e5e6927cd5dd8c85628763c9",
       "functions": [],
       "classes": [
         {
@@ -85,24 +105,22 @@
             "preset",
             "isConfigured",
             "renderMarkdown",
+            "currentModelChoice",
+            "applyConversationModel",
+            "rememberModel",
+            "overlayOpen",
             "recordPrompt",
+            "pendingReply",
+            "currentProject",
             "stream",
             "updateLastMessage",
             "appendDelta",
             "finalize",
-            "renderSidebar",
-            "renderEmptyState",
-            "renderUserMessage",
-            "renderAssistantMessage",
-            "renderComposer",
-            "renderModelMenu",
-            "renderDeleteConfirm",
-            "renderSettings",
             "render"
           ],
           "properties": [],
           "exported": false,
-          "lineCount": 1786
+          "lineCount": 1077
         }
       ],
       "imports": [
@@ -123,8 +141,6 @@
           "specifiers": [
             "PRESETS",
             "DEFAULT_SETTINGS",
-            "SUGGESTIONS",
-            "formatDuration",
             "formatUsage",
             "presetBaseUrl"
           ]
@@ -155,6 +171,92 @@
           ]
         },
         {
+          "source": "./styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "./attachments.js",
+          "specifiers": [
+            "MAX_FILE_BYTES",
+            "formatSize",
+            "isText"
+          ]
+        },
+        {
+          "source": "./components/Sidebar.jsx",
+          "specifiers": [
+            "Sidebar"
+          ]
+        },
+        {
+          "source": "./components/EmptyState.jsx",
+          "specifiers": [
+            "EmptyState"
+          ]
+        },
+        {
+          "source": "./components/UserMessage.jsx",
+          "specifiers": [
+            "UserMessage"
+          ]
+        },
+        {
+          "source": "./components/AssistantMessage.jsx",
+          "specifiers": [
+            "AssistantMessage"
+          ]
+        },
+        {
+          "source": "./components/Composer.jsx",
+          "specifiers": [
+            "Composer"
+          ]
+        },
+        {
+          "source": "./components/ModelMenu.jsx",
+          "specifiers": [
+            "ModelMenu"
+          ]
+        },
+        {
+          "source": "./components/DeleteConfirm.jsx",
+          "specifiers": [
+            "DeleteConfirm"
+          ]
+        },
+        {
+          "source": "./components/Settings.jsx",
+          "specifiers": [
+            "Settings"
+          ]
+        },
+        {
+          "source": "./components/ProjectMenu.jsx",
+          "specifiers": [
+            "ProjectMenu"
+          ]
+        },
+        {
+          "source": "./components/RepoPicker.jsx",
+          "specifiers": [
+            "RepoPicker"
+          ]
+        },
+        {
+          "source": "./components/FileViewer.jsx",
+          "specifiers": [
+            "FileViewer"
+          ]
+        },
+        {
+          "source": "./components/ModelChange.jsx",
+          "specifiers": [
+            "ModelChange"
+          ]
+        },
+        {
           "source": "./chatApi.js",
           "specifiers": [
             "chatRequest",
@@ -167,19 +269,105 @@
             "modelsRequest",
             "parseModelList",
             "readSseStream",
-            "toPersistableMessages"
+            "streamError",
+            "conversationBody",
+            "conversationModel",
+            "modelChange",
+            "REPOS_PATH",
+            "projectRef",
+            "repoFilesPath",
+            "repoFilePath",
+            "repoJson",
+            "applyRequest",
+            "discardRequest"
           ]
         }
       ],
       "exports": [
         "default"
       ],
-      "totalLines": 1993,
+      "totalLines": 1130,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/attachments.js": {
+      "filePath": "frontend/src/attachments.js",
+      "contentHash": "c5042eba27fc63786012d66d51f248ac231d899301ed94317d087c0787b5c5b5",
+      "functions": [
+        {
+          "name": "languageFor",
+          "params": [
+            "path"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "isText",
+          "params": [
+            "text"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "fence",
+          "params": [
+            "content"
+          ],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "fileBlock",
+          "params": [],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "withFiles",
+          "params": [
+            "text",
+            "files"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "attachedChars",
+          "params": [
+            "files"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "formatSize",
+          "params": [
+            "chars"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "MAX_FILE_BYTES",
+        "CONTEXT_WARN_CHARS",
+        "languageFor",
+        "isText",
+        "fileBlock",
+        "CHANGE_FORMAT_NOTE",
+        "withFiles",
+        "attachedChars",
+        "formatSize"
+      ],
+      "totalLines": 108,
       "hasStructuralAnalysis": true
     },
     "frontend/src/chatApi.js": {
       "filePath": "frontend/src/chatApi.js",
-      "contentHash": "08772d921754caaf58f6511d2b94ca63fe17b7219824619a241e38755bedcefa",
+      "contentHash": "279caa07db55f75b6d9321a45976e4666f6e22888b8b8e2cec338c755728671f",
       "functions": [
         {
           "name": "trimBaseUrl",
@@ -204,13 +392,13 @@
             "systemPrompt"
           ],
           "exported": true,
-          "lineCount": 18
+          "lineCount": 19
         },
         {
           "name": "chatRequest",
           "params": [],
           "exported": true,
-          "lineCount": 17
+          "lineCount": 23
         },
         {
           "name": "modelsRequest",
@@ -247,6 +435,14 @@
           "lineCount": 3
         },
         {
+          "name": "streamError",
+          "params": [
+            "json"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
           "name": "completionText",
           "params": [
             "json"
@@ -277,7 +473,41 @@
             "messages"
           ],
           "exported": true,
-          "lineCount": 3
+          "lineCount": 10
+        },
+        {
+          "name": "conversationModel",
+          "params": [
+            "conv"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "modelLabel",
+          "params": [
+            "m",
+            "withProvider"
+          ],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "modelChange",
+          "params": [
+            "messages",
+            "index"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "conversationBody",
+          "params": [
+            "conv"
+          ],
+          "exported": true,
+          "lineCount": 8
         },
         {
           "name": "fromRemoteConversations",
@@ -285,7 +515,7 @@
             "remote"
           ],
           "exported": true,
-          "lineCount": 9
+          "lineCount": 11
         },
         {
           "name": "mergeConversations",
@@ -303,10 +533,76 @@
           ],
           "exported": true,
           "lineCount": 3
+        },
+        {
+          "name": "projectRef",
+          "params": [
+            "project"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "repoFilesPath",
+          "params": [
+            "project"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "repoFilePath",
+          "params": [
+            "project",
+            "path"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "repoJson",
+          "params": [
+            "response"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "applyRequest",
+          "params": [
+            "project",
+            "files",
+            "message"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "discardRequest",
+          "params": [
+            "project",
+            "branch"
+          ],
+          "exported": true,
+          "lineCount": 10
         }
       ],
       "classes": [],
-      "imports": [],
+      "imports": [
+        {
+          "source": "./attachments.js",
+          "specifiers": [
+            "withFiles"
+          ]
+        },
+        {
+          "source": "./providers.js",
+          "specifiers": [
+            "PRESETS",
+            "isClusterProvider"
+          ]
+        }
+      ],
       "exports": [
         "trimBaseUrl",
         "withAuth",
@@ -316,15 +612,773 @@
         "parseModelList",
         "httpErrorMessage",
         "chunkDelta",
+        "streamError",
         "completionText",
         "takeSseEvents",
         "readSseStream",
         "toPersistableMessages",
+        "conversationModel",
+        "modelChange",
+        "conversationBody",
         "fromRemoteConversations",
         "mergeConversations",
-        "conversationPath"
+        "conversationPath",
+        "projectRef",
+        "REPOS_PATH",
+        "repoFilesPath",
+        "repoFilePath",
+        "repoJson",
+        "applyRequest",
+        "discardRequest"
       ],
-      "totalLines": 165,
+      "totalLines": 305,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/AssistantMessage.jsx": {
+      "filePath": "frontend/src/components/AssistantMessage.jsx",
+      "contentHash": "43c9de07aed3f86dfb5d22a437b7d0d8fcb378ade45f6d979fe45599af780858",
+      "functions": [
+        {
+          "name": "AssistantMessage",
+          "params": [],
+          "exported": true,
+          "lineCount": 64
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../providers.js",
+          "specifiers": [
+            "formatDuration"
+          ]
+        },
+        {
+          "source": "../diffs.js",
+          "specifiers": [
+            "changedFiles",
+            "filesBefore",
+            "refence"
+          ]
+        },
+        {
+          "source": "./ChangedFiles.jsx",
+          "specifiers": [
+            "ChangedFiles"
+          ]
+        }
+      ],
+      "exports": [
+        "AssistantMessage"
+      ],
+      "totalLines": 72,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/ChangedFiles.jsx": {
+      "filePath": "frontend/src/components/ChangedFiles.jsx",
+      "contentHash": "7c6488902c90db10201d12e57e098b8d02f4db9ba2f8c2f14b62cf745750f125",
+      "functions": [
+        {
+          "name": "Cell",
+          "params": [],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "SideBySideDiff",
+          "params": [],
+          "exported": true,
+          "lineCount": 24
+        },
+        {
+          "name": "ApplyResult",
+          "params": [],
+          "exported": false,
+          "lineCount": 46
+        },
+        {
+          "name": "ChangedFiles",
+          "params": [],
+          "exported": true,
+          "lineCount": 73
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React",
+            "useState"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../diffs.js",
+          "specifiers": [
+            "diffStats",
+            "sideBySide"
+          ]
+        }
+      ],
+      "exports": [
+        "SideBySideDiff",
+        "ChangedFiles"
+      ],
+      "totalLines": 169,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/Composer.jsx": {
+      "filePath": "frontend/src/components/Composer.jsx",
+      "contentHash": "d4200133baf4592eff8d24d59303060fa826b3ce51f3dc41dc5c0c23b9ef86cf",
+      "functions": [
+        {
+          "name": "Composer",
+          "params": [],
+          "exported": true,
+          "lineCount": 180
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "./FileChips.jsx",
+          "specifiers": [
+            "FileChips"
+          ]
+        },
+        {
+          "source": "./ModelNotice.jsx",
+          "specifiers": [
+            "ModelNotice"
+          ]
+        },
+        {
+          "source": "../attachments.js",
+          "specifiers": [
+            "CONTEXT_WARN_CHARS",
+            "attachedChars",
+            "formatSize"
+          ]
+        }
+      ],
+      "exports": [
+        "Composer"
+      ],
+      "totalLines": 188,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/DeleteConfirm.jsx": {
+      "filePath": "frontend/src/components/DeleteConfirm.jsx",
+      "contentHash": "b4d30154f3bec1a791929ece8e5856fa60594d6152e22e39a8075ac6d45d87a7",
+      "functions": [
+        {
+          "name": "DeleteConfirm",
+          "params": [],
+          "exported": true,
+          "lineCount": 61
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        }
+      ],
+      "exports": [
+        "DeleteConfirm"
+      ],
+      "totalLines": 66,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/EmptyState.jsx": {
+      "filePath": "frontend/src/components/EmptyState.jsx",
+      "contentHash": "8ab1abf4fa3ab5e7d50212578f9fada0cbb911bd176d10d9c41fe18fcbae1cda",
+      "functions": [
+        {
+          "name": "EmptyState",
+          "params": [],
+          "exported": true,
+          "lineCount": 89
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../providers.js",
+          "specifiers": [
+            "SUGGESTIONS"
+          ]
+        }
+      ],
+      "exports": [
+        "EmptyState"
+      ],
+      "totalLines": 94,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/FileChips.jsx": {
+      "filePath": "frontend/src/components/FileChips.jsx",
+      "contentHash": "4368b5b115d369f6c60629727851d5c8738bd8c9de60510c652645d7efd6f318",
+      "functions": [
+        {
+          "name": "FileChips",
+          "params": [],
+          "exported": true,
+          "lineCount": 33
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../attachments.js",
+          "specifiers": [
+            "formatSize"
+          ]
+        }
+      ],
+      "exports": [
+        "FileChips"
+      ],
+      "totalLines": 51,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/FileViewer.jsx": {
+      "filePath": "frontend/src/components/FileViewer.jsx",
+      "contentHash": "01f3ac895a797833911984c45fbce49d08ed57e197833c8bd53ccc74e88d0162",
+      "functions": [
+        {
+          "name": "highlightedLines",
+          "params": [
+            "path",
+            "content"
+          ],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "FileViewer",
+          "params": [],
+          "exported": true,
+          "lineCount": 43
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "highlight.js",
+          "specifiers": [
+            "hljs"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../attachments.js",
+          "specifiers": [
+            "formatSize",
+            "languageFor"
+          ]
+        }
+      ],
+      "exports": [
+        "FileViewer"
+      ],
+      "totalLines": 58,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/ModelChange.jsx": {
+      "filePath": "frontend/src/components/ModelChange.jsx",
+      "contentHash": "f5d914fed9435f1566d207fabfa3698359fcceeb8716351e69be15cbe8a0bd96",
+      "functions": [
+        {
+          "name": "ModelChange",
+          "params": [],
+          "exported": true,
+          "lineCount": 11
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        }
+      ],
+      "exports": [
+        "ModelChange"
+      ],
+      "totalLines": 16,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/ModelMenu.jsx": {
+      "filePath": "frontend/src/components/ModelMenu.jsx",
+      "contentHash": "07e89cf8ad2edf1fdbb00608ebe6ae3db30053408d0486182e5b6c19f35dc319",
+      "functions": [
+        {
+          "name": "ModelMenu",
+          "params": [],
+          "exported": true,
+          "lineCount": 106
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        }
+      ],
+      "exports": [
+        "ModelMenu"
+      ],
+      "totalLines": 111,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/ModelNotice.jsx": {
+      "filePath": "frontend/src/components/ModelNotice.jsx",
+      "contentHash": "c36112dac17acd63c17c7a1c386a22fed3aff26052e926241117753ca2afdef0",
+      "functions": [
+        {
+          "name": "label",
+          "params": [
+            "provider"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "ModelNotice",
+          "params": [],
+          "exported": true,
+          "lineCount": 18
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../providers.js",
+          "specifiers": [
+            "PRESETS"
+          ]
+        }
+      ],
+      "exports": [
+        "ModelNotice"
+      ],
+      "totalLines": 26,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/ProjectMenu.jsx": {
+      "filePath": "frontend/src/components/ProjectMenu.jsx",
+      "contentHash": "449426b77aafd75e80cac9508471ccd424051149f5eac475de418aaf79e54dd7",
+      "functions": [
+        {
+          "name": "ProjectMenu",
+          "params": [],
+          "exported": true,
+          "lineCount": 62
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        }
+      ],
+      "exports": [
+        "ProjectMenu"
+      ],
+      "totalLines": 67,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/RepoPicker.jsx": {
+      "filePath": "frontend/src/components/RepoPicker.jsx",
+      "contentHash": "f2b619ae5e54bea9c86cb3ebbfd9b0bed9312bd9ccd934bd1b534d3b720f444f",
+      "functions": [
+        {
+          "name": "RepoPicker",
+          "params": [],
+          "exported": true,
+          "lineCount": 49
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../chatApi.js",
+          "specifiers": [
+            "projectRef"
+          ]
+        }
+      ],
+      "exports": [
+        "RepoPicker"
+      ],
+      "totalLines": 58,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/Settings.jsx": {
+      "filePath": "frontend/src/components/Settings.jsx",
+      "contentHash": "017066ebfcfb04f46d009e0454eae458682fa67039a69deb4f86f609f9afb131",
+      "functions": [
+        {
+          "name": "Settings",
+          "params": [],
+          "exported": true,
+          "lineCount": 264
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "../providers.js",
+          "specifiers": [
+            "PRESETS"
+          ]
+        }
+      ],
+      "exports": [
+        "Settings"
+      ],
+      "totalLines": 270,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/Sidebar.jsx": {
+      "filePath": "frontend/src/components/Sidebar.jsx",
+      "contentHash": "4f8be127c615822dff6041020345d8b31919462a0185f124dad0089d5e050432",
+      "functions": [
+        {
+          "name": "Sidebar",
+          "params": [],
+          "exported": true,
+          "lineCount": 213
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        }
+      ],
+      "exports": [
+        "Sidebar"
+      ],
+      "totalLines": 218,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/components/UserMessage.jsx": {
+      "filePath": "frontend/src/components/UserMessage.jsx",
+      "contentHash": "b1d32224e74b1722c910ca645476f5a040f106f43a19098d781fe4d6698b899f",
+      "functions": [
+        {
+          "name": "UserMessage",
+          "params": [],
+          "exported": true,
+          "lineCount": 93
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "../styles.js",
+          "specifiers": [
+            "S"
+          ]
+        },
+        {
+          "source": "./FileChips.jsx",
+          "specifiers": [
+            "FileChips"
+          ]
+        }
+      ],
+      "exports": [
+        "UserMessage"
+      ],
+      "totalLines": 99,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/src/diffs.js": {
+      "filePath": "frontend/src/diffs.js",
+      "contentHash": "f3738e47ba84520dc5bb141d82bcd8d4a1eec991d025f055499436cb89f1d984",
+      "functions": [
+        {
+          "name": "fenceOf",
+          "params": [
+            "line",
+            "ch",
+            "minLength"
+          ],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "countFences",
+          "params": [
+            "text",
+            "ch",
+            "minLength"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "fileBlocks",
+          "params": [
+            "markdown",
+            "known"
+          ],
+          "exported": true,
+          "lineCount": 44
+        },
+        {
+          "name": "refence",
+          "params": [
+            "markdown",
+            "known"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "filesBefore",
+          "params": [
+            "messages",
+            "index"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "baseName",
+          "params": [
+            "path"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "pathFor",
+          "params": [
+            "info",
+            "known"
+          ],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "withNewline",
+          "params": [
+            "text"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "changedFiles",
+          "params": [
+            "markdown",
+            "known"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "splitLines",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "sideBySide",
+          "params": [
+            "before",
+            "after"
+          ],
+          "exported": true,
+          "lineCount": 28
+        },
+        {
+          "name": "fold",
+          "params": [
+            "rows",
+            "context"
+          ],
+          "exported": false,
+          "lineCount": 22
+        },
+        {
+          "name": "diffStats",
+          "params": [
+            "rows"
+          ],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "diff",
+          "specifiers": [
+            "diffLines"
+          ]
+        }
+      ],
+      "exports": [
+        "fileBlocks",
+        "refence",
+        "filesBefore",
+        "changedFiles",
+        "sideBySide",
+        "diffStats"
+      ],
+      "totalLines": 217,
       "hasStructuralAnalysis": true
     },
     "frontend/src/main.jsx": {
@@ -445,8 +1499,16 @@
     },
     "frontend/src/providers.js": {
       "filePath": "frontend/src/providers.js",
-      "contentHash": "77046a3dd1b8cb252d0228cc7915e967f0ea0e6952c8e8caa9a7bd38fa4fed3f",
+      "contentHash": "dab7eeed4bd05b048fc69f8ffcf7768b83068c774367ce05a1f87f03f5e7fb3f",
       "functions": [
+        {
+          "name": "isClusterProvider",
+          "params": [
+            "provider"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
         {
           "name": "presetBaseUrl",
           "params": [
@@ -477,13 +1539,14 @@
       "imports": [],
       "exports": [
         "PRESETS",
+        "isClusterProvider",
         "presetBaseUrl",
         "DEFAULT_SETTINGS",
         "SUGGESTIONS",
         "formatDuration",
         "formatUsage"
       ],
-      "totalLines": 71,
+      "totalLines": 76,
       "hasStructuralAnalysis": true
     },
     "frontend/src/storage.js": {
@@ -547,9 +1610,21 @@
       "totalLines": 59,
       "hasStructuralAnalysis": false
     },
+    "frontend/src/styles.js": {
+      "filePath": "frontend/src/styles.js",
+      "contentHash": "79c5c34333dddbf72e37e6b6bb3d9db58285c640849b875dc9f5a9948c0c255e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "S"
+      ],
+      "totalLines": 346,
+      "hasStructuralAnalysis": true
+    },
     "frontend/test/App.test.jsx": {
       "filePath": "frontend/test/App.test.jsx",
-      "contentHash": "ede8e961556f10f2802fe157fdfefa162126f47b9b86bce17ef6028ffa729755",
+      "contentHash": "fe3db98594b569e71d1f5881e6e21c4f039675f1fb8fea279dcd23319302bcfd",
       "functions": [
         {
           "name": "composer",
@@ -675,12 +1750,43 @@
         }
       ],
       "exports": [],
-      "totalLines": 1198,
+      "totalLines": 1862,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/attachments.test.js": {
+      "filePath": "frontend/test/attachments.test.js",
+      "contentHash": "cd5e528b62128e0f636d63ff80aadf1165afda3aa9ad386bafbfad6a2d2825db",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "it",
+            "expect"
+          ]
+        },
+        {
+          "source": "../src/attachments.js",
+          "specifiers": [
+            "attachedChars",
+            "fileBlock",
+            "formatSize",
+            "isText",
+            "languageFor",
+            "withFiles",
+            "CHANGE_FORMAT_NOTE"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 65,
       "hasStructuralAnalysis": true
     },
     "frontend/test/chatApi.test.js": {
       "filePath": "frontend/test/chatApi.test.js",
-      "contentHash": "ad8d1ef5a5b253ec81a77126ea760e13284c6cb56da27fc45002c80f0fb5e636",
+      "contentHash": "847051210d490c1f7fb8b7cc46febf4e0d1279db0ac8fb973ea031f6d932ce60",
       "functions": [],
       "classes": [],
       "imports": [
@@ -709,13 +1815,51 @@
             "readSseStream",
             "takeSseEvents",
             "toPersistableMessages",
+            "conversationBody",
+            "modelChange",
+            "conversationModel",
+            "streamError",
+            "projectRef",
+            "repoFilePath",
+            "repoFilesPath",
+            "repoJson",
             "trimBaseUrl",
             "withAuth"
           ]
         }
       ],
       "exports": [],
-      "totalLines": 216,
+      "totalLines": 318,
+      "hasStructuralAnalysis": true
+    },
+    "frontend/test/diffs.test.js": {
+      "filePath": "frontend/test/diffs.test.js",
+      "contentHash": "1065639ac838c371e3026d60b59be7547d35a4ec8f5036e607ff5af33592986d",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "it",
+            "expect"
+          ]
+        },
+        {
+          "source": "../src/diffs.js",
+          "specifiers": [
+            "changedFiles",
+            "diffStats",
+            "fileBlocks",
+            "filesBefore",
+            "refence",
+            "sideBySide"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 106,
       "hasStructuralAnalysis": true
     },
     "frontend/test/helpers.js": {
@@ -989,7 +2133,7 @@
     },
     "gradlew": {
       "filePath": "gradlew",
-      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "contentHash": "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -999,12 +2143,12 @@
     },
     "gradlew.bat": {
       "filePath": "gradlew.bat",
-      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "contentHash": "f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 94,
+      "totalLines": 113,
       "hasStructuralAnalysis": false
     },
     "restart.sh": {
@@ -1019,7 +2163,7 @@
     },
     "run.sh": {
       "filePath": "run.sh",
-      "contentHash": "5387258986b4e3c80056ee6f3d551526aed52e6b9437cc34d5c50a0fc6dc3214",
+      "contentHash": "c88ecf4e13910a2310d65d9a2987971fda92f4704f867f6e1ff9615486b06cf7",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -1151,9 +2295,55 @@
       "totalLines": 26,
       "hasStructuralAnalysis": true
     },
+    "src/main/java/com/lantz/spock/conversations/AttachedFile.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/AttachedFile.java",
+      "contentHash": "5f871eaed0d2e05b0fb64e89a095eea73bfa45324c29e8fb17b89dd0fa35823b",
+      "functions": [
+        {
+          "name": "AttachedFile",
+          "params": [
+            "path",
+            "content"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "AttachedFile",
+          "methods": [
+            "AttachedFile"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 14
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.annotation.JsonIgnoreProperties",
+          "specifiers": [
+            "JsonIgnoreProperties"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.annotation.JsonInclude",
+          "specifiers": [
+            "JsonInclude"
+          ]
+        }
+      ],
+      "exports": [
+        "AttachedFile",
+        "AttachedFile"
+      ],
+      "totalLines": 29,
+      "hasStructuralAnalysis": true
+    },
     "src/main/java/com/lantz/spock/conversations/ConversationController.java": {
       "filePath": "src/main/java/com/lantz/spock/conversations/ConversationController.java",
-      "contentHash": "6f160f484ca971fd71ee8aa003d510a5bc4602b04da7c15652672d46d156138f",
+      "contentHash": "5c406e88f16bc0bce1e72f16b826bdd175d31e2164f91259dfe0ede40f0f12d6",
       "functions": [
         {
           "name": "ConversationController",
@@ -1178,7 +2368,7 @@
           ],
           "returnType": "ResponseEntity<ConversationRecord>",
           "exported": true,
-          "lineCount": 9
+          "lineCount": 10
         },
         {
           "name": "rename",
@@ -1214,7 +2404,7 @@
             "store"
           ],
           "exported": true,
-          "lineCount": 95
+          "lineCount": 110
         }
       ],
       "imports": [
@@ -1287,20 +2477,45 @@
         "delete",
         "ConversationController"
       ],
-      "totalLines": 127,
+      "totalLines": 142,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/spock/conversations/ConversationMessage.java": {
       "filePath": "src/main/java/com/lantz/spock/conversations/ConversationMessage.java",
-      "contentHash": "51a28b90806014b27bf06c3bedf1606dbca02f11faa76d96331cfbe2bd6a9be0",
-      "functions": [],
+      "contentHash": "229beb90ae06c4b98ee6163b3620168e9eaf32c82872e67c80fc1b1bcf291269",
+      "functions": [
+        {
+          "name": "ConversationMessage",
+          "params": [
+            "role",
+            "content",
+            "images"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "ConversationMessage",
+          "params": [
+            "role",
+            "content",
+            "images",
+            "files"
+          ],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
       "classes": [
         {
           "name": "ConversationMessage",
-          "methods": [],
+          "methods": [
+            "ConversationMessage",
+            "ConversationMessage"
+          ],
           "properties": [],
           "exported": true,
-          "lineCount": 10
+          "lineCount": 45
         }
       ],
       "imports": [
@@ -1311,6 +2526,12 @@
           ]
         },
         {
+          "source": "com.fasterxml.jackson.annotation.JsonInclude",
+          "specifiers": [
+            "JsonInclude"
+          ]
+        },
+        {
           "source": "java.util.List",
           "specifiers": [
             "List"
@@ -1318,22 +2539,51 @@
         }
       ],
       "exports": [
+        "ConversationMessage",
+        "ConversationMessage",
         "ConversationMessage"
       ],
-      "totalLines": 26,
+      "totalLines": 68,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/spock/conversations/ConversationRecord.java": {
       "filePath": "src/main/java/com/lantz/spock/conversations/ConversationRecord.java",
-      "contentHash": "8ce58714e435c71b536fc00903e9104824fff93d377b663c23ab110b8c923e50",
-      "functions": [],
+      "contentHash": "168d8e1ae8deb37e6848382f52ca06708a0eef0934e62cd7c12e483bda0653ff",
+      "functions": [
+        {
+          "name": "ConversationRecord",
+          "params": [
+            "id",
+            "title",
+            "messages",
+            "updatedAt"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "ConversationRecord",
+          "params": [
+            "id",
+            "title",
+            "messages",
+            "updatedAt",
+            "project"
+          ],
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
       "classes": [
         {
           "name": "ConversationRecord",
-          "methods": [],
+          "methods": [
+            "ConversationRecord",
+            "ConversationRecord"
+          ],
           "properties": [],
           "exported": true,
-          "lineCount": 11
+          "lineCount": 51
         }
       ],
       "imports": [
@@ -1344,6 +2594,12 @@
           ]
         },
         {
+          "source": "com.fasterxml.jackson.annotation.JsonInclude",
+          "specifiers": [
+            "JsonInclude"
+          ]
+        },
+        {
           "source": "java.util.List",
           "specifiers": [
             "List"
@@ -1351,14 +2607,16 @@
         }
       ],
       "exports": [
+        "ConversationRecord",
+        "ConversationRecord",
         "ConversationRecord"
       ],
-      "totalLines": 27,
+      "totalLines": 70,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/spock/conversations/ConversationStore.java": {
       "filePath": "src/main/java/com/lantz/spock/conversations/ConversationStore.java",
-      "contentHash": "25feb6fc11d8eede6863e5138e3c5d4a014b044b4f6ade849f3d4d3bfa28f8ff",
+      "contentHash": "b3c15035b80d501b4bd3e5fa0301cbe6763bf585df487b2ae07da7cf5e653ad1",
       "functions": [
         {
           "name": "ConversationStore",
@@ -1385,7 +2643,32 @@
           ],
           "returnType": "ConversationRecord",
           "exported": true,
-          "lineCount": 9
+          "lineCount": 4
+        },
+        {
+          "name": "save",
+          "params": [
+            "id",
+            "title",
+            "messages",
+            "project"
+          ],
+          "returnType": "ConversationRecord",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "save",
+          "params": [
+            "id",
+            "title",
+            "messages",
+            "project",
+            "modelChoice"
+          ],
+          "returnType": "ConversationRecord",
+          "exported": true,
+          "lineCount": 14
         },
         {
           "name": "rename",
@@ -1395,7 +2678,7 @@
           ],
           "returnType": "Optional<ConversationRecord>",
           "exported": true,
-          "lineCount": 17
+          "lineCount": 23
         },
         {
           "name": "delete",
@@ -1433,6 +2716,8 @@
             "ConversationStore",
             "list",
             "save",
+            "save",
+            "save",
             "rename",
             "delete",
             "fileFor",
@@ -1444,7 +2729,7 @@
             "mapper"
           ],
           "exported": true,
-          "lineCount": 134
+          "lineCount": 180
         }
       ],
       "imports": [
@@ -1543,16 +2828,451 @@
         "ConversationStore",
         "list",
         "save",
+        "save",
+        "save",
         "rename",
         "delete",
         "ConversationStore"
       ],
-      "totalLines": 164,
+      "totalLines": 210,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/conversations/ModelChoice.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/ModelChoice.java",
+      "contentHash": "b121d97fe85db3f052f4b9e293ef622c896e9c680f8ff8e5097593f9b9258e69",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ModelChoice",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 2
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.annotation.JsonIgnoreProperties",
+          "specifiers": [
+            "JsonIgnoreProperties"
+          ]
+        }
+      ],
+      "exports": [
+        "ModelChoice"
+      ],
+      "totalLines": 13,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/conversations/Project.java": {
+      "filePath": "src/main/java/com/lantz/spock/conversations/Project.java",
+      "contentHash": "d70443f5a8b2d2c674869e9c41396b1f8693c2b0c16c6be70b4a610bf5e97888",
+      "functions": [],
+      "classes": [
+        {
+          "name": "Project",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 2
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.annotation.JsonIgnoreProperties",
+          "specifiers": [
+            "JsonIgnoreProperties"
+          ]
+        }
+      ],
+      "exports": [
+        "Project"
+      ],
+      "totalLines": 14,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/repo/RepoController.java": {
+      "filePath": "src/main/java/com/lantz/spock/repo/RepoController.java",
+      "contentHash": "a29d4f109e711f7966054baa13205580b82800f63fb72f45eb28bca1734f854e",
+      "functions": [
+        {
+          "name": "RepoController",
+          "params": [
+            "mcp",
+            "applyTimeoutSeconds"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "repos",
+          "params": [],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "files",
+          "params": [
+            "ref"
+          ],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "file",
+          "params": [
+            "ref"
+          ],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "apply",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "discard",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "call",
+          "params": [
+            "tool",
+            "args"
+          ],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "call",
+          "params": [
+            "tool",
+            "args",
+            "callTimeout"
+          ],
+          "returnType": "ResponseEntity<JsonNode>",
+          "exported": false,
+          "lineCount": 13
+        }
+      ],
+      "classes": [
+        {
+          "name": "RepoController",
+          "methods": [
+            "RepoController",
+            "repos",
+            "files",
+            "file",
+            "apply",
+            "discard",
+            "call",
+            "call"
+          ],
+          "properties": [
+            "JSON",
+            "mcp",
+            "applyTimeout"
+          ],
+          "exported": true,
+          "lineCount": 104
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "java.time.Duration",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Value",
+          "specifiers": [
+            "Value"
+          ]
+        },
+        {
+          "source": "org.springframework.http.HttpStatus",
+          "specifiers": [
+            "HttpStatus"
+          ]
+        },
+        {
+          "source": "org.springframework.http.ResponseEntity",
+          "specifiers": [
+            "ResponseEntity"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.GetMapping",
+          "specifiers": [
+            "GetMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.PostMapping",
+          "specifiers": [
+            "PostMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RequestBody",
+          "specifiers": [
+            "RequestBody"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RequestParam",
+          "specifiers": [
+            "RequestParam"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RestController",
+          "specifiers": [
+            "RestController"
+          ]
+        }
+      ],
+      "exports": [
+        "RepoController",
+        "repos",
+        "files",
+        "file",
+        "apply",
+        "discard",
+        "RepoController"
+      ],
+      "totalLines": 136,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/spock/repo/RouterMcpClient.java": {
+      "filePath": "src/main/java/com/lantz/spock/repo/RouterMcpClient.java",
+      "contentHash": "b6b7814e0712bd0949dee4b45482a1396bf962c667a47b479f5ef65ff3fd8ce3",
+      "functions": [
+        {
+          "name": "RouterMcpClient",
+          "params": [
+            "routerUrl",
+            "timeoutSeconds"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "callJson",
+          "params": [
+            "tool",
+            "arguments"
+          ],
+          "returnType": "JsonNode",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "callJson",
+          "params": [
+            "tool",
+            "arguments",
+            "callTimeout"
+          ],
+          "returnType": "JsonNode",
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "request",
+          "params": [
+            "method",
+            "params",
+            "callTimeout"
+          ],
+          "returnType": "JsonNode",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "session",
+          "params": [],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 27
+        },
+        {
+          "name": "post",
+          "params": [
+            "body",
+            "session",
+            "callTimeout"
+          ],
+          "returnType": "HttpResponse<String>",
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "result",
+          "params": [
+            "response"
+          ],
+          "returnType": "JsonNode",
+          "exported": false,
+          "lineCount": 26
+        },
+        {
+          "name": "abbreviate",
+          "params": [
+            "text"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "RouterMcpClient",
+          "methods": [
+            "RouterMcpClient",
+            "callJson",
+            "callJson",
+            "request",
+            "session",
+            "post",
+            "result",
+            "abbreviate"
+          ],
+          "properties": [
+            "JSON",
+            "PROTOCOL",
+            "endpoint",
+            "http",
+            "timeout",
+            "ids",
+            "sessionLock",
+            "opened",
+            "sessionId"
+          ],
+          "exported": true,
+          "lineCount": 186
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.net.URI",
+          "specifiers": [
+            "URI"
+          ]
+        },
+        {
+          "source": "java.net.http.HttpClient",
+          "specifiers": [
+            "HttpClient"
+          ]
+        },
+        {
+          "source": "java.net.http.HttpRequest",
+          "specifiers": [
+            "HttpRequest"
+          ]
+        },
+        {
+          "source": "java.net.http.HttpResponse",
+          "specifiers": [
+            "HttpResponse"
+          ]
+        },
+        {
+          "source": "java.time.Duration",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.atomic.AtomicLong",
+          "specifiers": [
+            "AtomicLong"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Value",
+          "specifiers": [
+            "Value"
+          ]
+        },
+        {
+          "source": "org.springframework.stereotype.Component",
+          "specifiers": [
+            "Component"
+          ]
+        }
+      ],
+      "exports": [
+        "RouterMcpClient",
+        "callJson",
+        "callJson",
+        "RouterMcpClient"
+      ],
+      "totalLines": 207,
       "hasStructuralAnalysis": true
     },
     "src/main/resources/application.properties": {
       "filePath": "src/main/resources/application.properties",
-      "contentHash": "35248175a603e7d563d0cb236183f510b80810e8faee2132eeb701da238e417d",
+      "contentHash": "480276e7cc84d45d6ee736449eee0ad4a39971824686d45cd24a1631d255c5ae",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -1693,7 +3413,7 @@
     },
     "src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java": {
       "filePath": "src/test/java/com/lantz/spock/conversations/ConversationControllerTest.java",
-      "contentHash": "9d764b20c0a9d7a339dc404dc405d62827b5588c2951ded7c94ca3b001f335b3",
+      "contentHash": "421b8417a5f233da6c98f925fa100cc4d4f0bb6f05c1f2102a118b81c728c718",
       "functions": [
         {
           "name": "setUp",
@@ -1814,7 +3534,7 @@
     },
     "src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java": {
       "filePath": "src/test/java/com/lantz/spock/conversations/ConversationRecordTest.java",
-      "contentHash": "9f3e5dcfd7741c398fd5a806ce7156e97c143341dee13b3d4393f722d092a8c1",
+      "contentHash": "2466ec299cd67e0148fb044ed5d2377222056e710bbf5413fdbe7fe218c550c8",
       "functions": [
         {
           "name": "recordDefaultsNullMessages",
@@ -1836,6 +3556,13 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 5
+        },
+        {
+          "name": "messageDefaultsNullFiles",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
         }
       ],
       "classes": [
@@ -1844,14 +3571,21 @@
           "methods": [
             "recordDefaultsNullMessages",
             "recordCopiesMessages",
-            "messageDefaultsNullImages"
+            "messageDefaultsNullImages",
+            "messageDefaultsNullFiles"
           ],
           "properties": [],
           "exported": false,
-          "lineCount": 27
+          "lineCount": 40
         }
       ],
       "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
         {
           "source": "org.junit.jupiter.api.Assertions.assertEquals",
           "specifiers": [
@@ -1896,12 +3630,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 39,
+      "totalLines": 53,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java": {
       "filePath": "src/test/java/com/lantz/spock/conversations/ConversationStoreTest.java",
-      "contentHash": "2bd8e215994bbffeb6f4f5b9d9c83662b53c83a5688dfddb5bca3f2e4f729934",
+      "contentHash": "98f7f45221e3f0e03001ffd6a7612e249cb38a77d25bbc1c148822e0819fa4c0",
       "functions": [
         {
           "name": "setUp",
@@ -1933,7 +3667,7 @@
             "store"
           ],
           "exported": false,
-          "lineCount": 253
+          "lineCount": 305
         }
       ],
       "imports": [
@@ -2023,7 +3757,318 @@
         }
       ],
       "exports": [],
-      "totalLines": 272,
+      "totalLines": 324,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/spock/repo/RepoControllerTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/repo/RepoControllerTest.java",
+      "contentHash": "56a08d73e2b86ce362d2b0b59fc2530278a42f3154508ee6727e0e4efcdb1aa9",
+      "functions": [
+        {
+          "name": "answers",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "routerDown",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "apply",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "applyConflict",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "discard",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 10
+        }
+      ],
+      "classes": [
+        {
+          "name": "RepoControllerTest",
+          "methods": [
+            "answers",
+            "routerDown",
+            "apply",
+            "applyConflict",
+            "discard"
+          ],
+          "properties": [
+            "JSON",
+            "mcp",
+            "controller"
+          ],
+          "exported": false,
+          "lineCount": 77
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "org.mockito.ArgumentMatchers.eq",
+          "specifiers": [
+            "eq"
+          ]
+        },
+        {
+          "source": "org.mockito.Mockito.mock",
+          "specifiers": [
+            "mock"
+          ]
+        },
+        {
+          "source": "org.mockito.Mockito.when",
+          "specifiers": [
+            "when"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.springframework.http.HttpStatus",
+          "specifiers": [
+            "HttpStatus"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 90,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/spock/repo/RouterMcpClientTest.java": {
+      "filePath": "src/test/java/com/lantz/spock/repo/RouterMcpClientTest.java",
+      "contentHash": "723ec8dc6c3c067e67521ba43cee322efe559d13fd339f78bfda96fba5d51e1f",
+      "functions": [
+        {
+          "name": "start",
+          "params": [
+            "handler"
+          ],
+          "returnType": "RouterMcpClient",
+          "exported": false,
+          "lineCount": 20
+        },
+        {
+          "name": "stop",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "toolText",
+          "params": [
+            "text",
+            "error"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "init",
+          "params": [
+            "req",
+            "session"
+          ],
+          "returnType": "Reply",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "callsTools",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "reopensStaleSession",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "readsSse",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "failures",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 37
+        },
+        {
+          "name": "unreachable",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "sessionEdgeCases",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 22
+        }
+      ],
+      "classes": [
+        {
+          "name": "RouterMcpClientTest",
+          "methods": [
+            "start",
+            "stop",
+            "toolText",
+            "init",
+            "callsTools",
+            "reopensStaleSession",
+            "readsSse",
+            "failures",
+            "unreachable",
+            "sessionEdgeCases"
+          ],
+          "properties": [
+            "JSON",
+            "server",
+            "methods",
+            "sessions"
+          ],
+          "exported": false,
+          "lineCount": 191
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.sun.net.httpserver.HttpExchange",
+          "specifiers": [
+            "HttpExchange"
+          ]
+        },
+        {
+          "source": "com.sun.net.httpserver.HttpServer",
+          "specifiers": [
+            "HttpServer"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.net.InetSocketAddress",
+          "specifiers": [
+            "InetSocketAddress"
+          ]
+        },
+        {
+          "source": "java.nio.charset.StandardCharsets",
+          "specifiers": [
+            "StandardCharsets"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.function.Function",
+          "specifiers": [
+            "Function"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.AfterEach",
+          "specifiers": [
+            "AfterEach"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 210,
       "hasStructuralAnalysis": true
     }
   }

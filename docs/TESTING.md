@@ -20,6 +20,18 @@ Browser ──► Spock :8083 ──► router :8080 /mcp ──► git-agent :8
             /api/repos, /api/repo/files, /api/repo/file, /api/repo/apply, /api/repo/discard
 ```
 
+Each endpoint calls one of git-agent's git tools through the router's `/mcp`:
+
+| Spock endpoint | git-agent tool | Used by |
+|---|---|---|
+| `/api/repos`, `/api/repo/files` | `git_ls_tree` | the project menu, the **Repo file** picker |
+| `/api/repo/file` | `git_cat_file` | attaching a repo file; reading the base blob before Apply |
+| `/api/repo/apply` | `git_apply_files` | **Apply to branch** |
+| `/api/repo/discard` | `git_push_delete` | **Discard branch** |
+
+To call these tools directly, without Spock, see "The git tools" in
+`~/git/ai/git-agent/docs/TESTING.md`.
+
 ## Before you start
 
 - **Running services:** the router, git-agent and Spock, all on defiant.
