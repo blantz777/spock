@@ -17,7 +17,8 @@ How the pieces connect:
 
 ```
 Browser ──► Spock :8083 ──► router :8080 /mcp ──► git-agent :8082 ──► git server (Synology)
-            /api/repos, /api/repo/files, /api/repo/file, /api/repo/apply, /api/repo/discard
+            /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches,
+            /api/repo/apply, /api/repo/discard
 ```
 
 Each endpoint calls one of git-agent's git tools through the router's `/mcp`:
@@ -27,7 +28,8 @@ Each endpoint calls one of git-agent's git tools through the router's `/mcp`:
 | `/api/repos`, `/api/repo/files` | `git_ls_tree` | the project menu, the **Repo file** picker |
 | `/api/repo/file` | `git_cat_file` | attaching a repo file; reading the base blob before Apply |
 | `/api/repo/apply` | `git_apply_files` | **Apply to branch** |
-| `/api/repo/discard` | `git_push_delete` | **Discard branch** |
+| `/api/repo/branches` | `git_for_each_ref` | **git-agent branches** (sidebar) |
+| `/api/repo/discard` | `git_push_delete` | **Discard branch**; **Delete** in git-agent branches |
 
 To call these tools directly, without Spock, see "The git tools" in
 `~/git/ai/git-agent/docs/TESTING.md`.
@@ -270,6 +272,42 @@ waiting for the night:
    pkill -f 'git-agent-0.0.1-SNAPSHOT.jar --server.port=18082'; rm -rf /tmp/ga-prune-ws /tmp/ga-prune.log
    ```
 
+## 5a. The git-agent branches list (in the browser)
+
+Needs git-agent with `git_for_each_ref` (2026-11-13) and a router restarted after it: the router
+lists a server's tools only when it first connects, so until then the dialog shows "Unknown tool"
+or the router's error.
+
+1. **Make two branches to look at.** In a chat with project `spock:master`, run section 3's steps
+   1–3 twice (Apply to branch, but don't press Discard). Each apply pushes a
+   `git-agent/apply/master/<run>` branch.
+2. In the sidebar, press **git-agent branches**. After a few seconds (it fetches every repo from the
+   git server) the dialog lists repos that have git-agent branches, oldest first. Under `spock`,
+   each of your branches reads like:
+
+   ```
+   git-agent/apply/master/20261113-…
+   5 minutes old · 1 commit ahead of master · Apply …
+   ```
+
+   Repos with no git-agent branches aren't listed; a repo git-agent can't read shows its error in
+   red and the rest still list.
+3. **Age filter:** choose **Older than 7 days**. Today's branches disappear (older ones from
+   earlier tests stay). Choose **Any age** again.
+4. **Delete:** press **Delete** on one branch. It changes to **Keep** and **Delete branch**. Press
+   **Keep**: nothing happens. Press **Delete** and then **Delete branch**: the button shows
+   **Deleting…**, and the row disappears. Check from the shell that it's gone:
+
+   ```bash
+   git -C ~/git/ai/spock ls-remote origin 'refs/heads/git-agent/*'
+   ```
+
+5. **Merged:** merge the other branch into `master` yourself (or pick an older branch that was
+   merged) and reopen the dialog. It reads `merged into master` until the 03:30 cleanup deletes it.
+6. **Errors:** a delete git-agent refuses shows its message in red under the row, and the row
+   stays. With the router stopped, opening the dialog shows the router's error instead of the list.
+7. Close with **Close** or by clicking outside the dialog.
+
 ## 6. Tools from a git-agent that connects late
 
 If git-agent is down when the router starts, the router now adds git-agent's tools as soon as it
@@ -355,7 +393,7 @@ List any `git-agent/*` branches left on a repo's server:
 git -C ~/git/ai/spock ls-remote origin 'refs/heads/git-agent/*'
 ```
 
-Delete one, either with **Discard branch** in Spock or from the shell:
+Delete one, either with **Discard branch** or **git-agent branches** in Spock, or from the shell:
 
 ```bash
 cd ~/git/ai/spock && git push --no-verify origin --delete git-agent/apply/master/<run>

@@ -118,6 +118,14 @@ fetch") when the connection drops right after it.
   branch** next to the result deletes it (`POST /api/repo/discard` → git-agent's
   `git_push_delete`, which only deletes `git-agent/…` branches). git-agent also deletes, every
   night, the `git-agent/…` branches already merged into the branch they came from.
+- **git-agent branches.** The sidebar's **git-agent branches** button lists every repo's
+  `git-agent/…` branches, oldest first (`GET /api/repo/branches` → git-agent's
+  `git_for_each_ref`; `src/components/BranchesDialog.jsx`, `src/branches.js`). Each shows its age,
+  where it stands against the branch it came from ("2 commits ahead of master", "merged into
+  master", "dev no longer exists") and its last commit message. An age filter narrows it to
+  branches older than 7 or 30 days. **Delete** asks once more (**Keep** / **Delete branch**) and then
+  deletes it with `git_push_delete`, the same as Discard branch. This is where the unmerged branches
+  the nightly cleanup keeps get cleared out.
 
 How to test all of this by hand on the live cluster: [`../docs/TESTING.md`](../docs/TESTING.md).
 
@@ -130,10 +138,11 @@ src/main.jsx               React root
 src/App.jsx                the app — state, handlers, streaming, page layout
 src/components/*.jsx       Sidebar, EmptyState, UserMessage, AssistantMessage, Composer, ModelMenu,
                            DeleteConfirm, Settings, FileChips, ChangedFiles (+ SideBySideDiff),
-                           ProjectMenu, RepoPicker, FileViewer
+                           ProjectMenu, RepoPicker, FileViewer, BranchesDialog
 src/styles.js              inline styles shared by App and the components
 src/attachments.js         file limits, fence language, files → fenced blocks
 src/diffs.js               changed files in an answer, side-by-side rows
+src/branches.js            git-agent branch list: age, status against its source, age filter
 src/chatApi.js             request building / response parsing (chat, conversation and repo APIs)
 src/markdown.js            marked + DOMPurify rendering
 src/promptHistory.js       arrow-key prompt history

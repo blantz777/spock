@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       {branch, commit, build, files[]}}: commits reviewed files to a proposal branch
  *   <li>{@code POST /api/repo/discard} {@code {ref: repo:git-agent/…}} → {@code {branch, deleted}}:
  *       deletes such a branch ("Discard branch")
+ *   <li>{@code GET /api/repo/branches[?repo=]} → {@code {repos:[{repo, branches[]} | {repo,
+ *       error}]}}: git-agent's proposal branches, oldest first (the "git-agent branches" dialog)
  * </ul>
  *
  * A bad ref answers 400 with git-agent's {@code {error}}; an unreachable router answers 502.
@@ -113,6 +115,23 @@ public class RepoController {
   @PostMapping("/api/repo/discard")
   public ResponseEntity<JsonNode> discard(@RequestBody final JsonNode body) {
     return call("git_push_delete", JSON.createObjectNode().put("ref", body.path("ref").asText()));
+  }
+
+  /**
+   * git-agent's proposal branches ({@code git_for_each_ref}): every repo, or one. It fetches each
+   * repo from the git server, so it gets the apply timeout rather than the read one.
+   *
+   * @param repo one repo, or none for all
+   * @return {@code {repos:[{repo, branches[{branch, source, sourceExists, merged, ahead, commit,
+   *     date, subject}]} | {repo, error}]}}
+   */
+  @GetMapping("/api/repo/branches")
+  public ResponseEntity<JsonNode> branches(@RequestParam(required = false) final String repo) {
+    final ObjectNode args = JSON.createObjectNode();
+    if (repo != null && !repo.isBlank()) {
+      args.put("repo", repo);
+    }
+    return call("git_for_each_ref", args, applyTimeout);
   }
 
   private ResponseEntity<JsonNode> call(final String tool, final ObjectNode args) {

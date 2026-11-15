@@ -22,6 +22,7 @@ import Settings from './components/Settings.jsx';
 import ProjectMenu from './components/ProjectMenu.jsx';
 import RepoPicker from './components/RepoPicker.jsx';
 import FileViewer from './components/FileViewer.jsx';
+import BranchesDialog from './components/BranchesDialog.jsx';
 import ModelChange from './components/ModelChange.jsx';
 import {
   chatRequest,
@@ -70,6 +71,7 @@ export default class App extends React.Component {
     modelNotice: null, // { model, provider } a chat used on another provider
     projectMenu: null, // { repos, repo, branch, error } while open
     repoPicker: null, // { files, filter, loading, error } while open
+    showBranches: false, // the git-agent branches dialog
     streaming: false,
     showSettings: false,
     settingsPrompt: false,
@@ -1120,6 +1122,9 @@ export default class App extends React.Component {
         {this.state.repoPicker && <RepoPicker app={this} />}
         {this.state.viewingFile && (
           <FileViewer file={this.state.viewingFile} onClose={this.closeFileViewer} />
+        )}
+        {this.state.showBranches && (
+          <BranchesDialog onClose={() => this.setState({ showBranches: false })} />
         )}
         {showSettings && <Settings app={this} />}
         {this.state.pendingDelete && <DeleteConfirm app={this} />}

@@ -1859,3 +1859,122 @@ describe('model menu', () => {
     expect(screen.getByText('none')).toBeInTheDocument();
   });
 });
+
+describe('git-agent branches', () => {
+  const DAY = 24 * 3600 * 1000;
+  const daysAgo = (d) => new Date(Date.now() - d * DAY).toISOString();
+  const listing = () =>
+    jsonRes({
+      repos: [
+        {
+          repo: 'spock',
+          branches: [
+            {
+              branch: 'git-agent/apply/master/old',
+              source: 'master',
+              sourceExists: true,
+              merged: false,
+              ahead: 2,
+              commit: 'abc',
+              date: daysAgo(40),
+              subject: 'Apply README fix',
+            },
+            {
+              branch: 'git-agent/fix-issue/master/new',
+              source: 'master',
+              sourceExists: true,
+              merged: true,
+              ahead: 0,
+              commit: 'def',
+              date: daysAgo(1),
+              subject: '',
+            },
+          ],
+        },
+        { repo: 'empty', branches: [] },
+        { repo: 'broken', error: 'Unknown repo: broken' },
+      ],
+    });
+
+  async function openBranches(handlers) {
+    const fetchMock = installFetch({ '/api/repo/branches': listing(), ...handlers });
+    await renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /git-agent branches/ }));
+    await flush();
+    return { fetchMock, dialog: screen.getByRole('dialog', { name: 'git-agent branches' }) };
+  }
+
+  it('lists branches per repo with age and status, and filters by age', async () => {
+    const { dialog } = await openBranches();
+    const old = within(dialog).getByRole('listitem', { name: 'git-agent/apply/master/old' });
+    expect(old).toHaveTextContent('40 days old · 2 commits ahead of master · Apply README fix');
+    expect(
+      within(dialog).getByRole('listitem', { name: 'git-agent/fix-issue/master/new' }),
+    ).toHaveTextContent('1 day old · merged into master');
+    expect(within(dialog).queryByRole('region', { name: 'empty' })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Unknown repo: broken');
+
+    fireEvent.change(within(dialog).getByLabelText('Age'), { target: { value: '7' } });
+    expect(within(dialog).queryByRole('listitem', { name: /new$/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('listitem', { name: /old$/ })).toBeInTheDocument();
+  });
+
+  it('deletes a branch after confirming, keeps it on Keep, and shows a failure', async () => {
+    let fail = true;
+    const { fetchMock, dialog } = await openBranches({
+      'POST /api/repo/discard': () =>
+        fail
+          ? jsonRes({ error: 'Only git-agent branches' }, { ok: false, status: 400 })
+          : jsonRes({ branch: 'git-agent/apply/master/old', deleted: true }),
+    });
+    const row = () => within(dialog).queryByRole('listitem', { name: 'git-agent/apply/master/old' });
+
+    fireEvent.click(within(row()).getByText('Delete'));
+    fireEvent.click(within(row()).getByText('Keep'));
+    expect(callsTo(fetchMock, 'POST', '/api/repo/discard')).toHaveLength(0);
+
+    fireEvent.click(within(row()).getByText('Delete'));
+    fireEvent.click(within(row()).getByText('Delete branch'));
+    await flush();
+    expect(within(row()).getByRole('alert')).toHaveTextContent('Only git-agent branches');
+
+    fail = false;
+    fireEvent.click(within(row()).getByText('Delete'));
+    fireEvent.click(within(row()).getByText('Delete branch'));
+    expect(within(row()).getByText('Deleting…')).toBeDisabled();
+    await flush();
+    expect(row()).not.toBeInTheDocument();
+    const [, [, init]] = callsTo(fetchMock, 'POST', '/api/repo/discard');
+    expect(JSON.parse(init.body)).toEqual({ ref: 'spock:git-agent/apply/master/old' });
+  });
+
+  it('says when there are none, shows a load error, and closes', async () => {
+    const { dialog } = await openBranches({ '/api/repo/branches': jsonRes({}) });
+    expect(dialog).toHaveTextContent('No git-agent branches.');
+    fireEvent.click(within(dialog).getByText('Close'));
+    expect(screen.queryByRole('dialog', { name: 'git-agent branches' })).not.toBeInTheDocument();
+
+    installFetch({
+      '/api/repo/branches': jsonRes({ error: 'router down' }, { ok: false, status: 502 }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: /git-agent branches/ }));
+    expect(screen.getByRole('dialog', { name: 'git-agent branches' })).toHaveTextContent('Loading…');
+    await flush();
+    const again = screen.getByRole('dialog', { name: 'git-agent branches' });
+    expect(within(again).getByRole('alert')).toHaveTextContent('router down');
+    fireEvent.click(again.parentElement); // the scrim
+    expect(screen.queryByRole('dialog', { name: 'git-agent branches' })).not.toBeInTheDocument();
+  });
+
+  it('ignores an answer that arrives after the dialog closed', async () => {
+    let answer;
+    installFetch({ '/api/repo/branches': () => new Promise((r) => (answer = r)) });
+    await renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /git-agent branches/ }));
+    fireEvent.click(screen.getByText('Close'));
+    await act(async () => answer(listing()));
+    await flush();
+    expect(screen.queryByRole('dialog', { name: 'git-agent branches' })).not.toBeInTheDocument();
+  });
+});
+

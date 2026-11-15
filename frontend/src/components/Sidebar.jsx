@@ -187,6 +187,25 @@ export default function Sidebar({ app }) {
         </div>
         <button
           className="sp-settings-btn"
+          onClick={() => app.setState({ showBranches: true, sidebarOpen: false })}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '9px 12px',
+            background: 'none',
+            border: '1px solid #e6dfd1',
+            borderRadius: 9,
+            fontSize: 13,
+            fontWeight: 500,
+            color: '#4a443d',
+          }}
+        >
+          <span style={{ fontSize: 14 }}>⑂</span> git-agent branches
+        </button>
+        <button
+          className="sp-settings-btn"
           onClick={() =>
             app.setState({
               showSettings: true,

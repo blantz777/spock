@@ -86,4 +86,27 @@ class RepoControllerTest {
     assertEquals(HttpStatus.OK, out.getStatusCode());
     assertTrue(out.getBody().path("deleted").asBoolean());
   }
+
+  @Test
+  @DisplayName("branches asks git_for_each_ref for every repo, or one, with the long timeout")
+  void branches() throws Exception {
+    final var timeout = java.time.Duration.ofSeconds(900);
+    when(mcp.callJson(eq("git_for_each_ref"), eq(JSON.createObjectNode()), eq(timeout)))
+        .thenReturn(JSON.readTree("{\"repos\":[{\"repo\":\"a\",\"branches\":[]}]}"));
+    when(mcp.callJson(
+            eq("git_for_each_ref"), eq(JSON.createObjectNode().put("repo", "b")), eq(timeout)))
+        .thenReturn(JSON.readTree("{\"repos\":[{\"repo\":\"b\",\"branches\":[]}]}"));
+    assertAll(
+        () ->
+            assertEquals(
+                "a",
+                controller.branches(null).getBody().path("repos").get(0).path("repo").asText()),
+        () ->
+            assertEquals(
+                "a", controller.branches(" ").getBody().path("repos").get(0).path("repo").asText()),
+        () ->
+            assertEquals(
+                "b",
+                controller.branches("b").getBody().path("repos").get(0).path("repo").asText()));
+  }
 }

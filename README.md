@@ -11,9 +11,11 @@ Browser ── GET  /                    → the chat page (frontend/, built int
         ── GET  /api/config          → ConfigController   {routerUrl, chatBaseUrl} from cluster.properties
         ── GET/PUT/PATCH/DELETE /api/conversations[/{id}]
                                      → ConversationController → ConversationStore (one JSON file each)
-        ── GET  /api/repos, /api/repo/files, /api/repo/file; POST /api/repo/apply, /api/repo/discard
+        ── GET  /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches;
+           POST /api/repo/apply, /api/repo/discard
                                      → RepoController → RouterMcpClient → <router>/mcp
-                                       → git-agent's git_ls_tree / git_cat_file / git_apply_files
+                                       → git-agent's git_ls_tree / git_cat_file / git_for_each_ref /
+                                         git_apply_files / git_push_delete
         ── POST {chatBaseUrl}/chat/completions  (streaming, straight from the browser)
                                      → the router (model "auto"), or OpenAI / Groq / Ollama / custom
 ```
@@ -28,8 +30,9 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
 - streaming answers with per-response timing;
 - Markdown with syntax highlighting (marked, DOMPurify, highlight.js);
 - image and text-file attachments, side-by-side diffs of changed files, project workspaces (a
-  repo + branch read through git-agent) and "Apply to branch" (see `frontend/README.md`; how to
-  test them on the live cluster: [`docs/TESTING.md`](docs/TESTING.md));
+  repo + branch read through git-agent), "Apply to branch" and a list of git-agent's branches
+  with Delete (see `frontend/README.md`; how to test them on the live cluster:
+  [`docs/TESTING.md`](docs/TESTING.md));
 - provider presets with a live model list;
 - ↑/↓ prompt history.
 
@@ -75,8 +78,8 @@ src/main/java/com/lantz/spock/
 ├── SpockApplication.java                 Spring Boot entry
 ├── ConfigController.java                 GET /api/config
 ├── repo/
-│   ├── RepoController.java               /api/repos, /api/repo/files, /api/repo/file, /api/repo/apply,
-│   │                                     /api/repo/discard
+│   ├── RepoController.java               /api/repos, /api/repo/files, /api/repo/file,
+│   │                                     /api/repo/branches, /api/repo/apply, /api/repo/discard
 │   └── RouterMcpClient.java              calls tools on the router's /mcp (one reused MCP session)
 └── conversations/
     ├── ConversationController.java       list / put / rename / delete
