@@ -399,5 +399,5 @@ Delete one, either with **Discard branch** or **git-agent branches** in Spock, o
 cd ~/git/ai/spock && git push --no-verify origin --delete git-agent/apply/master/<run>
 ```
 
-git-agent pushes only to `origin` (the Synology), never to GitHub. `--no-verify` skips the pre-push
-`check-all` hook, which a pure branch deletion doesn't need.
+git-agent pushes only to `origin` (the Synology), never to GitHub. `--no-verify` skips any local
+pre-push hook (there is none since 2026-11-15; CI checks pushes), which a pure branch deletion doesn't need.
