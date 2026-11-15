@@ -40,7 +40,7 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
 
 ```bash
 cd ~/git/ai/cluster-build && ./check-all.sh spock   # Spotless, PMD, tests, 95% JaCoCo + Vitest gates
-cd ~/git/ai/cluster-build && ./gradlew :spock:bootJar  # jar with the page in it (needs node/npm)
+cd ~/git/ai/cluster-build && ./gradlew :spock:bootJar  # jar with the page in it (Gradle downloads a pinned Node)
 ~/git/ai/spock/run.sh                                # foreground; logs in ./logs/spock.log
 ```
 
