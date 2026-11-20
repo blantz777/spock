@@ -204,7 +204,7 @@ export default function Sidebar({ app }) {
         </div>
         <button
           className="sp-settings-btn"
-          onClick={() => app.setState({ showBranches: true, sidebarOpen: false })}
+          onClick={() => app.setState({ showPulls: true, sidebarOpen: false })}
           style={{
             width: '100%',
             display: 'flex',
@@ -219,7 +219,7 @@ export default function Sidebar({ app }) {
             color: '#4a443d',
           }}
         >
-          <span style={{ fontSize: 14 }}>⑂</span> git-agent branches
+          <span style={{ fontSize: 14 }}>⑂</span> git-agent pull requests
         </button>
         <button
           className="sp-settings-btn"

@@ -114,18 +114,23 @@ fetch") when the connection drops right after it.
   files to a new `git-agent/apply/<branch>/<run>` branch (`POST /api/repo/apply` → git-agent's
   `git_apply_files`). It needs every file attached from the repo: git-agent refuses (409, shown
   inline) when a file changed on the branch since it was read. The build check's result, and its
-  output when it didn't pass, are shown under the panel. Merge the branch yourself; **Discard
-  branch** next to the result deletes it (`POST /api/repo/discard` → git-agent's
+  output when it didn't pass, are shown under the panel. With git-agent's pull-request flow on
+  (`git-agent.pulls.enabled`), the branch goes to git-agent's fork and git-agent opens a pull
+  request with you as reviewer: the result links it, and **Close pull request** closes it unmerged
+  (`POST /api/repo/pulls/close`); if Forgejo refuses the pull request, the branch is still pushed and
+  the reason shown. With the flow off, merge the branch yourself; **Discard branch** next to the
+  result deletes it (`POST /api/repo/discard` → git-agent's
   `git_push_delete`, which only deletes `git-agent/…` branches). git-agent also deletes, every
   night, the `git-agent/…` branches already merged into the branch they came from.
-- **git-agent branches.** The sidebar's **git-agent branches** button lists every repo's
-  `git-agent/…` branches, oldest first (`GET /api/repo/branches` → git-agent's
-  `git_for_each_ref`; `src/components/BranchesDialog.jsx`, `src/branches.js`). Each shows its age,
-  where it stands against the branch it came from ("2 commits ahead of master", "merged into
-  master", "dev no longer exists") and its last commit message. An age filter narrows it to
-  branches older than 7 or 30 days. **Delete** asks once more (**Keep** / **Delete branch**) and then
-  deletes it with `git_push_delete`, the same as Discard branch. This is where the unmerged branches
-  the nightly cleanup keeps get cleared out.
+- **git-agent pull requests.** The sidebar's **git-agent pull requests** button lists git-agent's
+  open pull requests in every repo (`GET /api/repo/pulls` → git-agent's `git_list_pulls`;
+  `src/components/PullsDialog.jsx`, `src/pulls.js`; it replaced the git-agent branches dialog on
+  2026-11-20, enhancement #4 phase D). Each row links the pull request in Forgejo (review and merge
+  there) and shows its base, its checks and whether it waits on you (git-agent's `needs-you` label).
+  **Revise** opens a box: **Ask git-agent** posts it as a `/git-agent` comment (`POST
+  /api/repo/pulls/revise` → `revise_pr`), which git-agent answers on the pull request with a new
+  commit and a reply. **Close** asks once more (**Keep** / **Close pull request**) and closes it
+  unmerged, deleting its branch (`POST /api/repo/pulls/close` → `git_close_pull`).
 
 How to test all of this by hand on the live cluster: [`../docs/TESTING.md`](../docs/TESTING.md).
 
@@ -138,11 +143,11 @@ src/main.jsx               React root
 src/App.jsx                the app — state, handlers, streaming, page layout
 src/components/*.jsx       Sidebar, EmptyState, UserMessage, AssistantMessage, Composer, ModelMenu,
                            DeleteConfirm, Settings, FileChips, ChangedFiles (+ SideBySideDiff),
-                           ProjectMenu, RepoPicker, FileViewer, BranchesDialog
+                           ProjectMenu, RepoPicker, FileViewer, PullsDialog
 src/styles.js              inline styles shared by App and the components
 src/attachments.js         file limits, fence language, files → fenced blocks
 src/diffs.js               changed files in an answer, side-by-side rows
-src/branches.js            git-agent branch list: age, status against its source, age filter
+src/pulls.js               git-agent pull requests: list URL, close/revise requests, check words
 src/chatApi.js             request building / response parsing (chat, conversation and repo APIs)
 src/markdown.js            marked + DOMPurify rendering
 src/promptHistory.js       arrow-key prompt history

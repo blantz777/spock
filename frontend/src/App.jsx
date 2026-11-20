@@ -22,7 +22,8 @@ import Settings from './components/Settings.jsx';
 import ProjectMenu from './components/ProjectMenu.jsx';
 import RepoPicker from './components/RepoPicker.jsx';
 import FileViewer from './components/FileViewer.jsx';
-import BranchesDialog from './components/BranchesDialog.jsx';
+import PullsDialog from './components/PullsDialog.jsx';
+import { closePullRequest } from './pulls.js';
 import ModelChange from './components/ModelChange.jsx';
 import {
   chatRequest,
@@ -74,7 +75,7 @@ export default class App extends React.Component {
     modelNotice: null, // { model, provider } a chat used on another provider
     projectMenu: null, // { repos, repo, branch, error } while open
     repoPicker: null, // { files, filter, loading, error } while open
-    showBranches: false, // the git-agent branches dialog
+    showPulls: false, // the git-agent pull requests dialog
     streaming: false,
     showSettings: false,
     settingsPrompt: false,
@@ -708,6 +709,10 @@ export default class App extends React.Component {
   discardBranch = async (branch) =>
     repoJson(await fetch(...discardRequest(this.currentProject(), branch)));
 
+  /** Closes the pull request an apply opened, unmerged. Resolves to {closed}; rejects on error. */
+  closePull = async (number) =>
+    repoJson(await fetch(...closePullRequest(this.currentProject().repo, number)));
+
   viewFile = (file) => this.setState({ viewingFile: file });
 
   closeFileViewer = () => this.setState({ viewingFile: null });
@@ -1169,8 +1174,8 @@ export default class App extends React.Component {
         {this.state.viewingFile && (
           <FileViewer file={this.state.viewingFile} onClose={this.closeFileViewer} />
         )}
-        {this.state.showBranches && (
-          <BranchesDialog onClose={() => this.setState({ showBranches: false })} />
+        {this.state.showPulls && (
+          <PullsDialog onClose={() => this.setState({ showPulls: false })} />
         )}
         {showSettings && <Settings app={this} />}
         {this.state.pendingDelete && <DeleteConfirm app={this} />}

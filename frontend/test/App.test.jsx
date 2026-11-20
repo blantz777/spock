@@ -1339,6 +1339,68 @@ describe('apply to branch', () => {
     expect(screen.getByText('Discard branch')).toBeInTheDocument();
   });
 
+  it('with the pull-request flow, links the pull request an apply opened and can close it', async () => {
+    saveConversations([projectConv([A])]);
+    let fail = true;
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      'POST /api/repo/apply': jsonRes({
+        branch: 'git-agent/apply/main/3',
+        commit: 'abc',
+        build: 'passed',
+        buildOutput: 'all good',
+        pr: 12,
+        url: 'https://forgejo/ai/spock/pulls/12',
+        files: ['src/A.java'],
+      }),
+      'POST /api/repo/pulls/close': () =>
+        fail
+          ? jsonRes({ error: 'Forgejo down' }, { ok: false, status: 502 })
+          : jsonRes({ closed: true }),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Fix it'));
+    fireEvent.click(screen.getByText('Apply to branch'));
+    await flush();
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Opened pull request #12 · build passed');
+    expect(within(status).getByRole('link')).toHaveAttribute('href', 'https://forgejo/ai/spock/pulls/12');
+    expect(status).toHaveTextContent('all good');
+
+    fireEvent.click(screen.getByText('Close pull request'));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('Forgejo down');
+
+    fail = false;
+    fireEvent.click(screen.getByText('Close pull request'));
+    expect(screen.getByText('Closing…')).toBeDisabled();
+    await flush();
+    const [, [, init]] = callsTo(fetchMock, 'POST', '/api/repo/pulls/close');
+    expect(JSON.parse(init.body)).toEqual({ repo: 'spock', number: 12 });
+    expect(screen.getByRole('status')).toHaveTextContent('Closed pull request #12');
+    expect(screen.queryByText('Close pull request')).not.toBeInTheDocument();
+  });
+
+  it('says when an apply pushed its branch but got no pull request', async () => {
+    saveConversations([projectConv([A])]);
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      'POST /api/repo/apply': jsonRes({
+        branch: 'git-agent/apply/main/4',
+        build: 'passed',
+        prError: '409 exists',
+        files: [],
+      }),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Fix it'));
+    fireEvent.click(screen.getByText('Apply to branch'));
+    await flush();
+    expect(screen.getByRole('status')).toHaveTextContent('Pushed git-agent/apply/main/4');
+    expect(screen.getByRole('alert')).toHaveTextContent('No pull request: 409 exists');
+  });
+
   it('is disabled for files not read from the repo, and absent without a project', async () => {
     saveConversations([projectConv([{ path: 'src/A.java', content: 'class A {}\n' }])]);
     installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
@@ -1860,121 +1922,138 @@ describe('model menu', () => {
   });
 });
 
-describe('git-agent branches', () => {
-  const DAY = 24 * 3600 * 1000;
-  const daysAgo = (d) => new Date(Date.now() - d * DAY).toISOString();
+describe('git-agent pull requests', () => {
   const listing = () =>
     jsonRes({
-      repos: [
+      pulls: [
         {
           repo: 'spock',
-          branches: [
-            {
-              branch: 'git-agent/apply/master/old',
-              source: 'master',
-              sourceExists: true,
-              merged: false,
-              ahead: 2,
-              commit: 'abc',
-              date: daysAgo(40),
-              subject: 'Apply README fix',
-            },
-            {
-              branch: 'git-agent/fix-issue/master/new',
-              source: 'master',
-              sourceExists: true,
-              merged: true,
-              ahead: 0,
-              commit: 'def',
-              date: daysAgo(1),
-              subject: '',
-            },
-          ],
+          number: 8,
+          title: 'fix_issue: null check',
+          base: 'master',
+          branch: 'git-agent/fix-issue/master/1',
+          checks: 'success',
+          labels: ['git-agent', 'needs-you'],
+          url: 'https://forgejo/ai/spock/pulls/8',
         },
-        { repo: 'empty', branches: [] },
-        { repo: 'broken', error: 'Unknown repo: broken' },
+        {
+          repo: 'spock',
+          number: 9,
+          title: 'document_file: A',
+          base: 'master',
+          branch: 'git-agent/document-file/master/2',
+          checks: 'pending',
+          labels: ['git-agent'],
+          url: 'https://forgejo/ai/spock/pulls/9',
+        },
       ],
+      errors: [{ repo: 'broken', error: 'Forgejo down' }],
     });
 
-  async function openBranches(handlers) {
-    const fetchMock = installFetch({ '/api/repo/branches': listing(), ...handlers });
+  async function openPulls(handlers) {
+    const fetchMock = installFetch({ '/api/repo/pulls': listing(), ...handlers });
     await renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /git-agent branches/ }));
+    fireEvent.click(screen.getByRole('button', { name: /git-agent pull requests/ }));
     await flush();
-    return { fetchMock, dialog: screen.getByRole('dialog', { name: 'git-agent branches' }) };
+    return { fetchMock, dialog: screen.getByRole('dialog', { name: 'git-agent pull requests' }) };
   }
 
-  it('lists branches per repo with age and status, and filters by age', async () => {
-    const { dialog } = await openBranches();
-    const old = within(dialog).getByRole('listitem', { name: 'git-agent/apply/master/old' });
-    expect(old).toHaveTextContent('40 days old · 2 commits ahead of master · Apply README fix');
-    expect(
-      within(dialog).getByRole('listitem', { name: 'git-agent/fix-issue/master/new' }),
-    ).toHaveTextContent('1 day old · merged into master');
-    expect(within(dialog).queryByRole('region', { name: 'empty' })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Unknown repo: broken');
-
-    fireEvent.change(within(dialog).getByLabelText('Age'), { target: { value: '7' } });
-    expect(within(dialog).queryByRole('listitem', { name: /new$/ })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('listitem', { name: /old$/ })).toBeInTheDocument();
+  it('lists open pull requests per repo with their checks and who they wait on', async () => {
+    const { dialog } = await openPulls();
+    const eight = within(dialog).getByRole('listitem', { name: 'spock#8' });
+    expect(eight).toHaveTextContent('#8 fix_issue: null check');
+    expect(eight).toHaveTextContent('into master · checks passed · waits on you');
+    expect(within(eight).getByRole('link')).toHaveAttribute('href', 'https://forgejo/ai/spock/pulls/8');
+    expect(within(dialog).getByRole('listitem', { name: 'spock#9' })).toHaveTextContent(
+      'into master · checks running',
+    );
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('broken: Forgejo down');
   });
 
-  it('deletes a branch after confirming, keeps it on Keep, and shows a failure', async () => {
+  it('closes a pull request after confirming, keeps it on Keep, and shows a failure', async () => {
     let fail = true;
-    const { fetchMock, dialog } = await openBranches({
-      'POST /api/repo/discard': () =>
+    const { fetchMock, dialog } = await openPulls({
+      'POST /api/repo/pulls/close': () =>
         fail
-          ? jsonRes({ error: 'Only git-agent branches' }, { ok: false, status: 400 })
-          : jsonRes({ branch: 'git-agent/apply/master/old', deleted: true }),
+          ? jsonRes({ error: 'not git-agent\'s' }, { ok: false, status: 400 })
+          : jsonRes({ repo: 'spock', number: 8, closed: true, branchDeleted: true }),
     });
-    const row = () => within(dialog).queryByRole('listitem', { name: 'git-agent/apply/master/old' });
+    const row = () => within(dialog).queryByRole('listitem', { name: 'spock#8' });
 
-    fireEvent.click(within(row()).getByText('Delete'));
+    fireEvent.click(within(row()).getByText('Close'));
     fireEvent.click(within(row()).getByText('Keep'));
-    expect(callsTo(fetchMock, 'POST', '/api/repo/discard')).toHaveLength(0);
+    expect(callsTo(fetchMock, 'POST', '/api/repo/pulls/close')).toHaveLength(0);
 
-    fireEvent.click(within(row()).getByText('Delete'));
-    fireEvent.click(within(row()).getByText('Delete branch'));
+    fireEvent.click(within(row()).getByText('Close'));
+    fireEvent.click(within(row()).getByText('Close pull request'));
     await flush();
-    expect(within(row()).getByRole('alert')).toHaveTextContent('Only git-agent branches');
+    expect(within(row()).getByRole('alert')).toHaveTextContent("not git-agent's");
 
     fail = false;
-    fireEvent.click(within(row()).getByText('Delete'));
-    fireEvent.click(within(row()).getByText('Delete branch'));
-    expect(within(row()).getByText('Deleting…')).toBeDisabled();
+    fireEvent.click(within(row()).getByText('Close'));
+    fireEvent.click(within(row()).getByText('Close pull request'));
     await flush();
     expect(row()).not.toBeInTheDocument();
-    const [, [, init]] = callsTo(fetchMock, 'POST', '/api/repo/discard');
-    expect(JSON.parse(init.body)).toEqual({ ref: 'spock:git-agent/apply/master/old' });
+    const [, [, init]] = callsTo(fetchMock, 'POST', '/api/repo/pulls/close');
+    expect(JSON.parse(init.body)).toEqual({ repo: 'spock', number: 8 });
+  });
+
+  it('asks git-agent for a revision and shows its answer or why it failed', async () => {
+    let fail = true;
+    const { fetchMock, dialog } = await openPulls({
+      'POST /api/repo/pulls/revise': () =>
+        fail
+          ? jsonRes({ error: 'router down' }, { ok: false, status: 502 })
+          : jsonRes({ message: 'Asked for a revision of pull request #9' }),
+    });
+    const row = () => within(dialog).getByRole('listitem', { name: 'spock#9' });
+
+    fireEvent.click(within(row()).getByText('Revise'));
+    const box = within(row()).getByLabelText('What to change in spock#9');
+    expect(within(row()).getByText('Ask git-agent')).toBeDisabled();
+    fireEvent.change(box, { target: { value: '  Shorter Javadoc  ' } });
+    fireEvent.click(within(row()).getByText('Ask git-agent'));
+    await flush();
+    expect(within(row()).getByRole('alert')).toHaveTextContent('router down');
+
+    fail = false;
+    fireEvent.click(within(row()).getByText('Ask git-agent'));
+    await flush();
+    expect(within(row()).getByRole('status')).toHaveTextContent('Asked for a revision of pull request #9');
+    expect(within(row()).queryByLabelText('What to change in spock#9')).not.toBeInTheDocument();
+    const [, [, init]] = callsTo(fetchMock, 'POST', '/api/repo/pulls/revise');
+    expect(JSON.parse(init.body)).toEqual({ repo: 'spock', number: 9, instructions: 'Shorter Javadoc' });
+
+    // Revise toggles the box closed again.
+    fireEvent.click(within(row()).getByText('Revise'));
+    fireEvent.click(within(row()).getByText('Revise'));
+    expect(within(row()).queryByLabelText('What to change in spock#9')).not.toBeInTheDocument();
   });
 
   it('says when there are none, shows a load error, and closes', async () => {
-    const { dialog } = await openBranches({ '/api/repo/branches': jsonRes({}) });
-    expect(dialog).toHaveTextContent('No git-agent branches.');
-    fireEvent.click(within(dialog).getByText('Close'));
-    expect(screen.queryByRole('dialog', { name: 'git-agent branches' })).not.toBeInTheDocument();
+    const { dialog } = await openPulls({ '/api/repo/pulls': jsonRes({}) });
+    expect(dialog).toHaveTextContent('No open git-agent pull requests.');
+    fireEvent.click(within(dialog).getAllByText('Close').at(-1));
+    expect(screen.queryByRole('dialog', { name: 'git-agent pull requests' })).not.toBeInTheDocument();
 
-    installFetch({
-      '/api/repo/branches': jsonRes({ error: 'router down' }, { ok: false, status: 502 }),
-    });
-    fireEvent.click(screen.getByRole('button', { name: /git-agent branches/ }));
-    expect(screen.getByRole('dialog', { name: 'git-agent branches' })).toHaveTextContent('Loading…');
+    installFetch({ '/api/repo/pulls': jsonRes({ error: 'router down' }, { ok: false, status: 502 }) });
+    fireEvent.click(screen.getByRole('button', { name: /git-agent pull requests/ }));
+    expect(screen.getByRole('dialog', { name: 'git-agent pull requests' })).toHaveTextContent('Loading…');
     await flush();
-    const again = screen.getByRole('dialog', { name: 'git-agent branches' });
+    const again = screen.getByRole('dialog', { name: 'git-agent pull requests' });
     expect(within(again).getByRole('alert')).toHaveTextContent('router down');
     fireEvent.click(again.parentElement); // the scrim
-    expect(screen.queryByRole('dialog', { name: 'git-agent branches' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'git-agent pull requests' })).not.toBeInTheDocument();
   });
 
   it('ignores an answer that arrives after the dialog closed', async () => {
     let answer;
-    installFetch({ '/api/repo/branches': () => new Promise((r) => (answer = r)) });
+    installFetch({ '/api/repo/pulls': () => new Promise((r) => (answer = r)) });
     await renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /git-agent branches/ }));
+    fireEvent.click(screen.getByRole('button', { name: /git-agent pull requests/ }));
     fireEvent.click(screen.getByText('Close'));
     await act(async () => answer(listing()));
-    await flush();
-    expect(screen.queryByRole('dialog', { name: 'git-agent branches' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'git-agent pull requests' })).not.toBeInTheDocument();
   });
 });
 

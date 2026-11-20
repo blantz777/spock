@@ -69,6 +69,28 @@ public class RouterMcpClient {
    */
   public JsonNode callJson(
       final String tool, final ObjectNode arguments, final Duration callTimeout) {
+    final String text = callText(tool, arguments, callTimeout);
+    try {
+      return JSON.readTree(text);
+    } catch (IOException e) {
+      throw new RouterMcpException(tool + " returned no JSON: " + abbreviate(text), e);
+    }
+  }
+
+  /**
+   * Calls a tool that answers in prose (git-agent's {@code revise_pr}) and returns its text.
+   *
+   * @param tool the tool name
+   * @param arguments the tool arguments
+   * @return the tool's text
+   * @throws RouterMcpException if the router can't be reached or the call fails
+   */
+  public String callText(final String tool, final ObjectNode arguments) {
+    return callText(tool, arguments, timeout);
+  }
+
+  private String callText(
+      final String tool, final ObjectNode arguments, final Duration callTimeout) {
     final ObjectNode params = JSON.createObjectNode().put("name", tool);
     params.set("arguments", arguments);
     JsonNode result;
@@ -82,11 +104,7 @@ public class RouterMcpClient {
     if (result.path("isError").asBoolean(false)) {
       throw new RouterMcpException(tool + " failed: " + text);
     }
-    try {
-      return JSON.readTree(text);
-    } catch (IOException e) {
-      throw new RouterMcpException(tool + " returned no JSON: " + abbreviate(text), e);
-    }
+    return text;
   }
 
   private JsonNode request(

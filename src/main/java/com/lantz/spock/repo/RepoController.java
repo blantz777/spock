@@ -134,6 +134,62 @@ public class RepoController {
     return call("git_for_each_ref", args, applyTimeout);
   }
 
+  /**
+   * git-agent's open pull requests ({@code git_list_pulls}): every repo, or one. It asks Forgejo
+   * for each repo, so it gets the apply timeout rather than the read one.
+   *
+   * @param repo one repo, or none for all
+   * @return {@code {pulls:[{repo, number, title, base, branch, checks, labels[], url}], errors?}}
+   */
+  @GetMapping("/api/repo/pulls")
+  public ResponseEntity<JsonNode> pulls(@RequestParam(required = false) final String repo) {
+    final ObjectNode args = JSON.createObjectNode();
+    if (repo != null && !repo.isBlank()) {
+      args.put("repo", repo);
+    }
+    return call("git_list_pulls", args, applyTimeout);
+  }
+
+  /**
+   * Closes one of git-agent's pull requests without merging and deletes its branch ({@code
+   * git_close_pull}).
+   *
+   * @param body {@code {repo, number}}
+   * @return {@code {repo, number, closed, branchDeleted}}
+   */
+  @PostMapping("/api/repo/pulls/close")
+  public ResponseEntity<JsonNode> closePull(@RequestBody final JsonNode body) {
+    return call(
+        "git_close_pull",
+        JSON.createObjectNode()
+            .put("repo", body.path("repo").asText())
+            .put("pr", body.path("number").asInt()));
+  }
+
+  /**
+   * Asks git-agent to revise one of its pull requests ({@code revise_pr}, which posts a {@code
+   * /git-agent} comment git-agent answers on the pull request).
+   *
+   * @param body {@code {repo, number, instructions}}
+   * @return {@code {message}}
+   */
+  @PostMapping("/api/repo/pulls/revise")
+  public ResponseEntity<JsonNode> revise(@RequestBody final JsonNode body) {
+    try {
+      final String message =
+          mcp.callText(
+              "revise_pr",
+              JSON.createObjectNode()
+                  .put("repo", body.path("repo").asText())
+                  .put("pr", body.path("number").asInt())
+                  .put("instructions", body.path("instructions").asText()));
+      return ResponseEntity.ok(JSON.createObjectNode().put("message", message));
+    } catch (RouterMcpClient.RouterMcpException e) {
+      return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+          .body(JSON.createObjectNode().put("error", e.getMessage()));
+    }
+  }
+
   private ResponseEntity<JsonNode> call(final String tool, final ObjectNode args) {
     return call(tool, args, null);
   }

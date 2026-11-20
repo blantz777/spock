@@ -11,11 +11,12 @@ Browser ── GET  /                    → the chat page (frontend/, built int
         ── GET  /api/config          → ConfigController   {routerUrl, chatBaseUrl} from cluster.properties
         ── GET/PUT/PATCH/DELETE /api/conversations[/{id}]
                                      → ConversationController → ConversationStore (one JSON file each)
-        ── GET  /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches;
-           POST /api/repo/apply, /api/repo/discard
+        ── GET  /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches, /api/repo/pulls;
+           POST /api/repo/apply, /api/repo/discard, /api/repo/pulls/close, /api/repo/pulls/revise
                                      → RepoController → RouterMcpClient → <router>/mcp
                                        → git-agent's git_ls_tree / git_cat_file / git_for_each_ref /
-                                         git_apply_files / git_push_delete
+                                         git_apply_files / git_push_delete / git_list_pulls /
+                                         git_close_pull / revise_pr
         ── POST /api/titles                  → TitleController → AppleAssistant → <router>/v1/chat/completions
                                        (model "apple": Apple's on-device model, fm serve)
         ── POST {chatBaseUrl}/chat/completions  (streaming, straight from the browser)
@@ -32,8 +33,9 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
 - streaming answers with per-response timing;
 - Markdown with syntax highlighting (marked, DOMPurify, highlight.js);
 - image and text-file attachments, side-by-side diffs of changed files, project workspaces (a
-  repo + branch read through git-agent), "Apply to branch" and a list of git-agent's branches
-  with Delete (see `frontend/README.md`; how to test them on the live cluster:
+  repo + branch read through git-agent), "Apply to branch" (with git-agent's pull-request flow on, it
+  opens a pull request, which the result links, with Close) and a list of git-agent's open pull
+  requests with Revise (a `/git-agent` comment git-agent answers on the pull request) and Close (see `frontend/README.md`; how to test them on the live cluster:
   [`docs/TESTING.md`](docs/TESTING.md));
 - provider presets with a live model list;
 - ↑/↓ prompt history;
@@ -87,7 +89,8 @@ src/main/java/com/lantz/spock/
 ├── ConfigController.java                 GET /api/config
 ├── repo/
 │   ├── RepoController.java               /api/repos, /api/repo/files, /api/repo/file,
-│   │                                     /api/repo/branches, /api/repo/apply, /api/repo/discard
+│   │                                     /api/repo/branches, /api/repo/apply, /api/repo/discard,
+│   │                                     /api/repo/pulls, /api/repo/pulls/close, /api/repo/pulls/revise
 │   └── RouterMcpClient.java              calls tools on the router's /mcp (one reused MCP session)
 └── conversations/
     ├── ConversationController.java       list / put / rename / delete

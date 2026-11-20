@@ -18,7 +18,8 @@ How the pieces connect:
 ```
 Browser ──► Spock :8083 ──► router :8080 /mcp ──► git-agent :8082 ──► git server (Synology)
             /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches,
-            /api/repo/apply, /api/repo/discard
+            /api/repo/apply, /api/repo/discard, /api/repo/pulls, /api/repo/pulls/close,
+            /api/repo/pulls/revise
 ```
 
 Each endpoint calls one of git-agent's git tools through the router's `/mcp`:
@@ -27,9 +28,12 @@ Each endpoint calls one of git-agent's git tools through the router's `/mcp`:
 |---|---|---|
 | `/api/repos`, `/api/repo/files` | `git_ls_tree` | the project menu, the **Repo file** picker |
 | `/api/repo/file` | `git_cat_file` | attaching a repo file; reading the base blob before Apply |
-| `/api/repo/apply` | `git_apply_files` | **Apply to branch** |
-| `/api/repo/branches` | `git_for_each_ref` | **git-agent branches** (sidebar) |
-| `/api/repo/discard` | `git_push_delete` | **Discard branch**; **Delete** in git-agent branches |
+| `/api/repo/apply` | `git_apply_files` | **Apply to branch** (opens a pull request with git-agent's PR flow on) |
+| `/api/repo/pulls` | `git_list_pulls` | **git-agent pull requests** (sidebar) |
+| `/api/repo/pulls/close` | `git_close_pull` | **Close** in git-agent pull requests; **Close pull request** after an Apply |
+| `/api/repo/pulls/revise` | `revise_pr` | **Revise** in git-agent pull requests |
+| `/api/repo/branches` | `git_for_each_ref` | no button since 2026-11-20 (old `git-agent/…` branches on `ai/`: enhancement #4 phase E) |
+| `/api/repo/discard` | `git_push_delete` | **Discard branch** after an Apply with git-agent's PR flow off |
 
 To call these tools directly, without Spock, see "The git tools" in
 `~/git/ai/git-agent/docs/TESTING.md`.

@@ -77,6 +77,49 @@ class RepoControllerTest {
   }
 
   @Test
+  @DisplayName("git-agent's pull requests: list, close, and revise (whose answer is prose)")
+  void pulls() throws Exception {
+    final var timeout = java.time.Duration.ofSeconds(900);
+    when(mcp.callJson(eq("git_list_pulls"), eq(JSON.createObjectNode()), eq(timeout)))
+        .thenReturn(JSON.readTree("{\"pulls\":[{\"repo\":\"spock\",\"number\":8}]}"));
+    when(mcp.callJson(
+            eq("git_list_pulls"), eq(JSON.createObjectNode().put("repo", "spock")), eq(timeout)))
+        .thenReturn(JSON.readTree("{\"pulls\":[]}"));
+    when(mcp.callJson("git_close_pull", JSON.createObjectNode().put("repo", "spock").put("pr", 8)))
+        .thenReturn(JSON.readTree("{\"closed\":true}"));
+    when(mcp.callText(
+            "revise_pr",
+            JSON.createObjectNode().put("repo", "spock").put("pr", 8).put("instructions", "x")))
+        .thenReturn("Asked for a revision of pull request #8");
+    when(mcp.callText(
+            "revise_pr",
+            JSON.createObjectNode().put("repo", "spock").put("pr", 9).put("instructions", "x")))
+        .thenThrow(new RouterMcpClient.RouterMcpException("revise_pr failed: no PR #9"));
+    final var revise =
+        controller.revise(
+            JSON.readTree("{\"repo\":\"spock\",\"number\":8,\"instructions\":\"x\"}"));
+    final var failed =
+        controller.revise(
+            JSON.readTree("{\"repo\":\"spock\",\"number\":9,\"instructions\":\"x\"}"));
+    assertAll(
+        () ->
+            assertEquals(
+                8, controller.pulls(null).getBody().path("pulls").get(0).path("number").asInt()),
+        () -> assertEquals(0, controller.pulls("spock").getBody().path("pulls").size()),
+        () ->
+            assertTrue(
+                controller
+                    .closePull(JSON.readTree("{\"repo\":\"spock\",\"number\":8}"))
+                    .getBody()
+                    .path("closed")
+                    .asBoolean()),
+        () -> assertEquals(HttpStatus.OK, revise.getStatusCode()),
+        () -> assertTrue(revise.getBody().path("message").asText().contains("#8")),
+        () -> assertEquals(HttpStatus.BAD_GATEWAY, failed.getStatusCode()),
+        () -> assertTrue(failed.getBody().path("error").asText().contains("no PR #9")));
+  }
+
+  @Test
   @DisplayName("discard forwards the ref to git_push_delete")
   void discard() throws Exception {
     when(mcp.callJson(

@@ -95,6 +95,8 @@ class RouterMcpClientTest {
     assertEquals(
         List.of("initialize", "notifications/initialized", "tools/call", "tools/call"), methods);
     assertEquals(java.util.Arrays.asList(null, "S1", "S1", "S1"), sessions);
+    // A tool that answers in prose (revise_pr) is read as text.
+    assertEquals("{\"repos\":[\"a\"]}", client.callText("revise_pr", JSON.createObjectNode()));
   }
 
   @Test

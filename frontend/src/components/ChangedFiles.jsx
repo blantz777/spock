@@ -40,8 +40,53 @@ export function SideBySideDiff({ rows }) {
   );
 }
 
-/** The outcome of an apply: the pushed branch and build check, or why it failed. */
-function ApplyResult({ result, onDiscard }) {
+const BUILD = { passed: 'build passed', failed: 'build FAILED', skipped: 'build check skipped' };
+
+/** The outcome of an apply that opened a pull request: its link, the build check, and Close. */
+function PullResult({ result, onClosePull }) {
+  const [state, setState] = useState(null); // null | 'working' | 'done' | error message
+  return (
+    <div role="status" style={{ fontSize: 12.5, color: '#4a443d' }}>
+      {state === 'done' ? 'Closed' : 'Opened'} pull request{' '}
+      <a href={result.url} target="_blank" rel="noreferrer">
+        #{result.pr}
+      </a>{' '}
+      · {BUILD[result.build] || result.build}
+      {state !== 'done' && (
+        <button
+          className="sp-quiet"
+          style={{ ...S.quietBtn, marginLeft: 12 }}
+          disabled={state === 'working'}
+          onClick={async () => {
+            setState('working');
+            try {
+              await onClosePull(result.pr);
+              setState('done');
+            } catch (err) {
+              setState(err.message);
+            }
+          }}
+        >
+          {state === 'working' ? 'Closing…' : 'Close pull request'}
+        </button>
+      )}
+      {!!state && state !== 'working' && state !== 'done' && (
+        <div role="alert" style={S.composerNote}>
+          {state}
+        </div>
+      )}
+      {!!result.buildOutput && (
+        <details style={{ marginTop: 6 }}>
+          <summary>Build output</summary>
+          <pre style={{ ...S.mono, fontSize: 11.5, whiteSpace: 'pre-wrap' }}>{result.buildOutput}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** The outcome of an apply: its pull request, or the pushed branch and build check, or why it failed. */
+function ApplyResult({ result, onDiscard, onClosePull }) {
   const [discard, setDiscard] = useState(null); // null | 'working' | 'done' | error message
   if (result.error) {
     return (
@@ -50,7 +95,10 @@ function ApplyResult({ result, onDiscard }) {
       </div>
     );
   }
-  const build = { passed: 'build passed', failed: 'build FAILED', skipped: 'build check skipped' };
+  if (result.pr) {
+    return <PullResult result={result} onClosePull={onClosePull} />;
+  }
+  const build = BUILD;
   return (
     <div role="status" style={{ fontSize: 12.5, color: '#4a443d' }}>
       {discard === 'done' ? 'Discarded' : 'Pushed'} <span style={S.mono}>{result.branch}</span> ·{' '}
@@ -78,6 +126,11 @@ function ApplyResult({ result, onDiscard }) {
           {discard}
         </div>
       )}
+      {!!result.prError && (
+        <div role="alert" style={S.composerNote}>
+          No pull request: {result.prError}
+        </div>
+      )}
       {!!result.buildOutput && (
         <details style={{ marginTop: 6 }}>
           <summary>Build output</summary>
@@ -93,7 +146,7 @@ function ApplyResult({ result, onDiscard }) {
  * branch" commits them all to a new proposal branch — when each was attached from the project's
  * repo (so its blob id is known).
  */
-export default function ChangedFiles({ files, project, onApply, onDiscard }) {
+export default function ChangedFiles({ files, project, onApply, onDiscard, onClosePull }) {
   const [open, setOpen] = useState(() => new Set());
   const [applying, setApplying] = useState(false);
   const [result, setResult] = useState(null);
@@ -138,7 +191,14 @@ export default function ChangedFiles({ files, project, onApply, onDiscard }) {
           </button>
         )}
       </div>
-      {!!result && <ApplyResult key={result.branch || 'error'} result={result} onDiscard={onDiscard} />}
+      {!!result && (
+        <ApplyResult
+          key={result.branch || 'error'}
+          result={result}
+          onDiscard={onDiscard}
+          onClosePull={onClosePull}
+        />
+      )}
       {files.map((f) => {
         const rows = sideBySide(f.before, f.after);
         const { added, removed } = diffStats(rows);
