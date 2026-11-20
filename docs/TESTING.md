@@ -5,8 +5,8 @@ How to check, by hand, the coding features added in November 2026:
 - file attachments;
 - side-by-side diffs;
 - projects (a repo and branch read through git-agent);
-- Apply to branch and Discard branch;
-- git-agent's nightly cleanup of merged branches;
+- Apply to branch, which opens a pull request, and Close pull request;
+- the git-agent pull requests list (Revise, Close);
 - the router picking up git-agent's tools when git-agent connects after the router started.
 
 These are the same checks used when the features were first deployed. The automated tests run
@@ -17,8 +17,8 @@ How the pieces connect:
 
 ```
 Browser ──► Spock :8083 ──► router :8080 /mcp ──► git-agent :8082 ──► git server (Synology)
-            /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches,
-            /api/repo/apply, /api/repo/discard, /api/repo/pulls, /api/repo/pulls/close,
+            /api/repos, /api/repo/files, /api/repo/file,
+            /api/repo/apply, /api/repo/pulls, /api/repo/pulls/close,
             /api/repo/pulls/revise
 ```
 
@@ -32,8 +32,6 @@ Each endpoint calls one of git-agent's git tools through the router's `/mcp`:
 | `/api/repo/pulls` | `git_list_pulls` | **git-agent pull requests** (sidebar) |
 | `/api/repo/pulls/close` | `git_close_pull` | **Close** in git-agent pull requests; **Close pull request** after an Apply |
 | `/api/repo/pulls/revise` | `revise_pr` | **Revise** in git-agent pull requests |
-| `/api/repo/branches` | `git_for_each_ref` | no button since 2026-11-20 (old `git-agent/…` branches on `ai/`: enhancement #4 phase E) |
-| `/api/repo/discard` | `git_push_delete` | **Discard branch** after an Apply with git-agent's PR flow off |
 
 To call these tools directly, without Spock, see "The git tools" in
 `~/git/ai/git-agent/docs/TESTING.md`.
@@ -57,9 +55,10 @@ for u in http://defiant.blantz.net:8080/api/status http://defiant.blantz.net:808
 /usr/bin/curl -s http://defiant.blantz.net:8083/api/repos
 ```
 
-**Test branches:** the apply tests push real branches named `git-agent/apply/<branch>/<run>` to the
-repo you pick. Use Spock's own repo, discard what you create, and check at the end that nothing is
-left (see [Cleaning up](#cleaning-up)).
+**Test pull requests:** with git-agent's pull-request flow on (since 2026-11-20), each apply pushes
+a `git-agent/apply/<branch>/<run>` branch to git-agent's fork and opens a real pull request on the
+repo you pick, with you as reviewer. Use Spock's own repo, close what you create, and check at the
+end that nothing is left (see [Cleaning up](#cleaning-up)).
 
 ## 1. File attachments and diffs (in the browser)
 
@@ -119,7 +118,7 @@ left (see [Cleaning up](#cleaning-up)).
      "Unknown branch 'no-such-branch' in repo spock".
    - **Binary file:** a binary file from the repo is refused inside the picker.
 
-## 3. Apply to branch and Discard branch (in the browser)
+## 3. Apply to branch and Close pull request (in the browser)
 
 1. In a chat with project `spock:master`, attach `README.md` with **Repo file**. **Apply to
    branch** works only for files attached from the project's repo, because it needs the version
@@ -139,12 +138,16 @@ left (see [Cleaning up](#cleaning-up)).
    runs, then:
 
    ```
-   Pushed git-agent/apply/master/20261111-134638-4c81 · build passed
+   Opened pull request #11 · build passed
    ```
 
-   If the build check fails, the line says `build FAILED`, and **Build output** below it shows the
-   end of the output. The branch is still pushed, with `[does-not-compile]` in its commit message.
-4. Press **Discard branch**. The line changes to `Discarded git-agent/apply/…`.
+   `#11` links the pull request in Forgejo. If the build check fails, the line says `build
+   FAILED`, and **Build output** below it shows the end of the output; the pull request is still
+   opened, with `[does-not-compile]` in its commit message. (With git-agent's flow off, or if
+   Forgejo refused the pull request, the line reads `Pushed git-agent/apply/master/… · build
+   passed`, the second case with "No pull request: …" below it.)
+4. Press **Close pull request**. The button shows **Closing…**, then the line reads `Closed pull
+   request #11`. In Forgejo the pull request is closed unmerged and its branch is gone.
 5. **Conflict:** attach `README.md` again, change it on `master` some other way (or wait until it
    changes), then apply the old answer. The panel shows "Changed on master since you read it:
    README.md. Reload the file(s) and review the change again." and nothing is pushed.
@@ -172,7 +175,7 @@ The last two answer 400:
 - `{"error":"No file nope.txt on spock:master"}`
 - `{"error":"Unknown branch 'nobranch' in repo spock"}`
 
-**Apply and discard:** save this script as `apply-test.py` and run it with
+**Apply and close:** save this script as `apply-test.py` and run it with
 `/usr/bin/python3 apply-test.py`.
 
 ```python
@@ -205,25 +208,24 @@ def apply(base):
 # 1. A stale base blob: 409, nothing pushed.
 print("conflict:", apply("0" * 40))
 
-# 2. The real base blob: a branch is pushed and the build check runs.
+# 2. The real base blob: a pull request is opened and the build check runs.
 code, out = apply(f["blob"])
-print("apply:   ", code, out.get("branch"), out.get("build"))
+print("apply:   ", code, out.get("pr"), out.get("build"))
 
-# 3. Discard it; a second discard finds it gone; master is refused.
-branch = out["branch"]
-print("discard: ", post("/api/repo/discard", {"ref": "spock:" + branch}))
-print("again:   ", post("/api/repo/discard", {"ref": "spock:" + branch}))
-print("master:  ", post("/api/repo/discard", {"ref": "spock:master"}))
+# 3. It's in git-agent's list; close it; closing it again is refused.
+print("listed:  ", [p["number"] for p in get("/api/repo/pulls?repo=spock")["pulls"]])
+print("close:   ", post("/api/repo/pulls/close", {"repo": "spock", "number": out["pr"]}))
+print("again:   ", post("/api/repo/pulls/close", {"repo": "spock", "number": out["pr"]}))
 ```
 
 Expected output (the branch name and timing differ):
 
 ```
 conflict: (409, {'error': 'Changed on master since you read it: README.md. Reload the file(s) and review the change again.', 'conflicts': ['README.md']})
-apply:    200 git-agent/apply/master/20261111-134638-4c81 passed
-discard:  (200, {'branch': 'git-agent/apply/master/20261111-134638-4c81', 'deleted': True})
-again:    (200, {'branch': 'git-agent/apply/master/20261111-134638-4c81', 'deleted': False})
-master:   (400, {'error': "Only git-agent's own branches (git-agent/…) can be deleted: master"})
+apply:    200 11 passed
+listed:   [11]
+close:    (200, {'repo': 'spock', 'number': 11, 'closed': True, 'branchDeleted': True})
+again:    (400, {'error': 'spock has no open git-agent pull request #11'})
 ```
 
 If `build` is `failed`, read `buildOutput` in the answer. Two failures are already fixed and should
@@ -234,83 +236,35 @@ not come back:
 - **`env: node: No such file or directory` (npmInstall):** the build check now passes
   `-PskipFrontend`.
 
-## 5. Nightly cleanup of merged branches
+## 5. The git-agent pull requests list (in the browser)
 
-Every night at 03:30 (`git-agent.prune.cron`), git-agent deletes `git-agent/<tool>/<source>/<run>`
-branches already merged into `<source>`. It never deletes unmerged ones. To see it work without
-waiting for the night:
+Needs git-agent with `git_list_pulls`, `git_close_pull` and `revise_pr` (2026-11-20) and a router
+restarted after it (until Ai-router#7 is fixed, the router learns a connected server's new tools
+only when it restarts).
 
-1. **Create a merged branch.** Point a test branch at Spock's current `master`. Its commit is
-   already in `master`, so it counts as merged.
-
-   ```bash
-   cd ~/git/ai/spock && git push --no-verify origin "$(git ls-remote origin refs/heads/master | cut -f1):refs/heads/git-agent/apply/master/prune-test"
-   ```
-
-2. **Run a temporary second git-agent.** It uses its own port and workspace and runs the cleanup
-   every 20 seconds. It doesn't disturb the real one.
-
-   ```bash
-   mkdir -p /tmp/ga-prune-ws && java -jar ~/git/ai/git-agent/build/libs/git-agent-0.0.1-SNAPSHOT.jar --server.port=18082 --git-agent.workspace=/tmp/ga-prune-ws "--git-agent.prune.cron=*/20 * * * * *" > /tmp/ga-prune.log 2>&1 &
-   ```
-
-3. **Look for the deletion.** Within about a minute the log shows it, and the branch is gone:
-
-   ```bash
-   grep ProposalBranchPruner /tmp/ga-prune.log
-   ```
+1. **Make a pull request to look at.** In a chat with project `spock:master`, run section 3's steps
+   1–3 (Apply to branch, but don't close it).
+2. In the sidebar, press **git-agent pull requests**. The dialog lists git-agent's open pull
+   requests per repo. Your row reads like:
 
    ```
-   ProposalBranchPruner: spock — deleted merged [git-agent/apply/master/prune-test]
+   #12 Apply change from Spock: …
+   into master · checks running
    ```
 
-   ```bash
-   git -C ~/git/ai/spock ls-remote origin 'refs/heads/git-agent/*'
-   ```
-
-   A repo the run couldn't reach would show `ProposalBranchPruner: <repo> skipped — …` instead.
-
-4. **Stop the temporary instance** and remove its workspace:
-
-   ```bash
-   pkill -f 'git-agent-0.0.1-SNAPSHOT.jar --server.port=18082'; rm -rf /tmp/ga-prune-ws /tmp/ga-prune.log
-   ```
-
-## 5a. The git-agent branches list (in the browser)
-
-Needs git-agent with `git_for_each_ref` (2026-11-13) and a router restarted after it: the router
-lists a server's tools only when it first connects, so until then the dialog shows "Unknown tool"
-or the router's error.
-
-1. **Make two branches to look at.** In a chat with project `spock:master`, run section 3's steps
-   1–3 twice (Apply to branch, but don't press Discard). Each apply pushes a
-   `git-agent/apply/master/<run>` branch.
-2. In the sidebar, press **git-agent branches**. After a few seconds (it fetches every repo from the
-   git server) the dialog lists repos that have git-agent branches, oldest first. Under `spock`,
-   each of your branches reads like:
-
-   ```
-   git-agent/apply/master/20261113-…
-   5 minutes old · 1 commit ahead of master · Apply …
-   ```
-
-   Repos with no git-agent branches aren't listed; a repo git-agent can't read shows its error in
+   When its check passes and nothing is asked, git-agent labels it `needs-you` and the row adds
+   `· waits on you` (reopen the dialog to see it). A repo git-agent can't read shows its error in
    red and the rest still list.
-3. **Age filter:** choose **Older than 7 days**. Today's branches disappear (older ones from
-   earlier tests stay). Choose **Any age** again.
-4. **Delete:** press **Delete** on one branch. It changes to **Keep** and **Delete branch**. Press
-   **Keep**: nothing happens. Press **Delete** and then **Delete branch**: the button shows
-   **Deleting…**, and the row disappears. Check from the shell that it's gone:
-
-   ```bash
-   git -C ~/git/ai/spock ls-remote origin 'refs/heads/git-agent/*'
-   ```
-
-5. **Merged:** merge the other branch into `master` yourself (or pick an older branch that was
-   merged) and reopen the dialog. It reads `merged into master` until the 03:30 cleanup deletes it.
-6. **Errors:** a delete git-agent refuses shows its message in red under the row, and the row
-   stays. With the router stopped, opening the dialog shows the router's error instead of the list.
-7. Close with **Close** or by clicking outside the dialog.
+3. **Revise:** press **Revise**, type `Add a second line "Another test line".`, and press **Ask
+   git-agent**. The row shows "Asked for a revision of pull request #12 …". Within a few minutes the
+   pull request in Forgejo gets a `/git-agent` comment, then git-agent's new commit and a reply
+   naming the files it changed.
+4. **Close:** press **Close**. It changes to **Keep** and **Close pull request**. Press **Keep**:
+   nothing happens. Press **Close** and then **Close pull request**: the row disappears, and in
+   Forgejo the pull request is closed unmerged with its branch deleted.
+5. **Errors:** a close git-agent refuses shows its message in red under the row, and the row stays.
+   With the router stopped, opening the dialog shows the router's error instead of the list.
+6. Close the dialog with **Close** or by clicking outside it.
 
 ## 6. Tools from a git-agent that connects late
 
@@ -361,7 +315,7 @@ grep -E 'now available|McpToolRefresher|tools refreshed' ~/ai-env/router/router.
 ```
 ExternalMcpRegistry: [git-agent] now available — registered 11 tool(s)
 McpToolRefresher: tool lists rebuilt — 16 tool(s)
-McpService: tools refreshed [+review_file, +document_file, …, +git_push_delete]
+McpService: tools refreshed [+review_file, +document_file, …, +git_close_pull]
 ```
 
 ```bash
@@ -391,17 +345,19 @@ from the restart.
 
 ## Cleaning up
 
-List any `git-agent/*` branches left on a repo's server:
+Close any test pull requests left open with **git-agent pull requests** in Spock (closing deletes
+their branch in git-agent's fork). With git-agent's flow off, applies push to `origin` instead;
+list those branches:
 
 ```bash
 git -C ~/git/ai/spock ls-remote origin 'refs/heads/git-agent/*'
 ```
 
-Delete one, either with **Discard branch** or **git-agent branches** in Spock, or from the shell:
+and delete one from the shell:
 
 ```bash
 cd ~/git/ai/spock && git push --no-verify origin --delete git-agent/apply/master/<run>
 ```
 
-git-agent pushes only to `origin` (the Synology), never to GitHub. `--no-verify` skips any local
+git-agent pushes only to the Synology (its fork, or `origin` with the flow off), never to GitHub. `--no-verify` skips any local
 pre-push hook (there is none since 2026-11-15; CI checks pushes), which a pure branch deletion doesn't need.

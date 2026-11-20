@@ -85,9 +85,11 @@ function PullResult({ result, onClosePull }) {
   );
 }
 
-/** The outcome of an apply: its pull request, or the pushed branch and build check, or why it failed. */
-function ApplyResult({ result, onDiscard, onClosePull }) {
-  const [discard, setDiscard] = useState(null); // null | 'working' | 'done' | error message
+/**
+ * The outcome of an apply: its pull request, or (git-agent's pull-request flow off, or Forgejo
+ * refused the pull request) the pushed branch and build check, or why it failed.
+ */
+function ApplyResult({ result, onClosePull }) {
   if (result.error) {
     return (
       <div role="alert" style={S.composerNote}>
@@ -98,34 +100,9 @@ function ApplyResult({ result, onDiscard, onClosePull }) {
   if (result.pr) {
     return <PullResult result={result} onClosePull={onClosePull} />;
   }
-  const build = BUILD;
   return (
     <div role="status" style={{ fontSize: 12.5, color: '#4a443d' }}>
-      {discard === 'done' ? 'Discarded' : 'Pushed'} <span style={S.mono}>{result.branch}</span> ·{' '}
-      {build[result.build] || result.build}
-      {discard !== 'done' && (
-        <button
-          className="sp-quiet"
-          style={{ ...S.quietBtn, marginLeft: 12 }}
-          disabled={discard === 'working'}
-          onClick={async () => {
-            setDiscard('working');
-            try {
-              await onDiscard(result.branch);
-              setDiscard('done');
-            } catch (err) {
-              setDiscard(err.message);
-            }
-          }}
-        >
-          {discard === 'working' ? 'Discarding…' : 'Discard branch'}
-        </button>
-      )}
-      {!!discard && discard !== 'working' && discard !== 'done' && (
-        <div role="alert" style={S.composerNote}>
-          {discard}
-        </div>
-      )}
+      Pushed <span style={S.mono}>{result.branch}</span> · {BUILD[result.build] || result.build}
       {!!result.prError && (
         <div role="alert" style={S.composerNote}>
           No pull request: {result.prError}
@@ -146,7 +123,7 @@ function ApplyResult({ result, onDiscard, onClosePull }) {
  * branch" commits them all to a new proposal branch — when each was attached from the project's
  * repo (so its blob id is known).
  */
-export default function ChangedFiles({ files, project, onApply, onDiscard, onClosePull }) {
+export default function ChangedFiles({ files, project, onApply, onClosePull }) {
   const [open, setOpen] = useState(() => new Set());
   const [applying, setApplying] = useState(false);
   const [result, setResult] = useState(null);
@@ -195,7 +172,6 @@ export default function ChangedFiles({ files, project, onApply, onDiscard, onClo
         <ApplyResult
           key={result.branch || 'error'}
           result={result}
-          onDiscard={onDiscard}
           onClosePull={onClosePull}
         />
       )}

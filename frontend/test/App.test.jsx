@@ -1269,7 +1269,6 @@ describe('apply to branch', () => {
     saveConversations([projectConv([A])]);
     const fetchMock = installFetch({
       '/api/conversations': () => Promise.reject(new Error('down')),
-      'POST /api/repo/discard': jsonRes({ branch: 'git-agent/apply/main/20261110-1', deleted: true }),
       'POST /api/repo/apply': jsonRes({
         branch: 'git-agent/apply/main/20261110-1',
         commit: 'abc',
@@ -1294,13 +1293,8 @@ describe('apply to branch', () => {
     expect(status).toHaveTextContent('Pushed git-agent/apply/main/20261110-1 · build FAILED');
     expect(status).toHaveTextContent('A.java:1: error');
 
-    fireEvent.click(screen.getByText('Discard branch'));
-    expect(screen.getByText('Discarding…')).toBeDisabled();
-    await flush();
-    const [[, discard]] = callsTo(fetchMock, 'POST', '/api/repo/discard');
-    expect(JSON.parse(discard.body)).toEqual({ ref: 'spock:git-agent/apply/main/20261110-1' });
-    expect(screen.getByRole('status')).toHaveTextContent('Discarded git-agent/apply/main/20261110-1');
-    expect(screen.queryByText('Discard branch')).not.toBeInTheDocument();
+    // Without a pull request there's nothing to close here: the branch is git-agent's.
+    expect(screen.queryByText('Close pull request')).not.toBeInTheDocument();
   });
 
   it('shows a conflict, and names an unknown build state as given', async () => {
@@ -1318,10 +1312,6 @@ describe('apply to branch', () => {
         first = false;
         return res;
       },
-      'POST /api/repo/discard': jsonRes(
-        { error: 'git server unreachable' },
-        { ok: false, status: 502 },
-      ),
     });
     await renderApp();
     fireEvent.click(screen.getByText('Fix it'));
@@ -1331,12 +1321,6 @@ describe('apply to branch', () => {
     fireEvent.click(screen.getByText('Apply to branch'));
     await flush();
     expect(screen.getByRole('status')).toHaveTextContent('Pushed git-agent/apply/main/2 · weird');
-
-    // A failed discard says why and keeps the button.
-    fireEvent.click(screen.getByText('Discard branch'));
-    await flush();
-    expect(screen.getByRole('alert')).toHaveTextContent('git server unreachable');
-    expect(screen.getByText('Discard branch')).toBeInTheDocument();
   });
 
   it('with the pull-request flow, links the pull request an apply opened and can close it', async () => {

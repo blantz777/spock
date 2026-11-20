@@ -11,12 +11,11 @@ Browser ── GET  /                    → the chat page (frontend/, built int
         ── GET  /api/config          → ConfigController   {routerUrl, chatBaseUrl} from cluster.properties
         ── GET/PUT/PATCH/DELETE /api/conversations[/{id}]
                                      → ConversationController → ConversationStore (one JSON file each)
-        ── GET  /api/repos, /api/repo/files, /api/repo/file, /api/repo/branches, /api/repo/pulls;
-           POST /api/repo/apply, /api/repo/discard, /api/repo/pulls/close, /api/repo/pulls/revise
+        ── GET  /api/repos, /api/repo/files, /api/repo/file, /api/repo/pulls;
+           POST /api/repo/apply, /api/repo/pulls/close, /api/repo/pulls/revise
                                      → RepoController → RouterMcpClient → <router>/mcp
-                                       → git-agent's git_ls_tree / git_cat_file / git_for_each_ref /
-                                         git_apply_files / git_push_delete / git_list_pulls /
-                                         git_close_pull / revise_pr
+                                       → git-agent's git_ls_tree / git_cat_file / git_apply_files /
+                                         git_list_pulls / git_close_pull / revise_pr
         ── POST /api/titles                  → TitleController → AppleAssistant → <router>/v1/chat/completions
                                        (model "apple": Apple's on-device model, fm serve)
         ── POST {chatBaseUrl}/chat/completions  (streaming, straight from the browser)
@@ -89,8 +88,8 @@ src/main/java/com/lantz/spock/
 ├── ConfigController.java                 GET /api/config
 ├── repo/
 │   ├── RepoController.java               /api/repos, /api/repo/files, /api/repo/file,
-│   │                                     /api/repo/branches, /api/repo/apply, /api/repo/discard,
-│   │                                     /api/repo/pulls, /api/repo/pulls/close, /api/repo/pulls/revise
+│   │                                     /api/repo/apply, /api/repo/pulls, /api/repo/pulls/close,
+│   │                                     /api/repo/pulls/revise
 │   └── RouterMcpClient.java              calls tools on the router's /mcp (one reused MCP session)
 └── conversations/
     ├── ConversationController.java       list / put / rename / delete

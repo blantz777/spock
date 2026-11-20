@@ -331,15 +331,3 @@ export function applyRequest(project, files, message) {
     },
   ];
 }
-
-/** The request that deletes a proposal branch an apply pushed (git-agent's git_push_delete). */
-export function discardRequest(project, branch) {
-  return [
-    '/api/repo/discard',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: `${project.repo}:${branch}` }),
-    },
-  ];
-}

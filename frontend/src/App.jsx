@@ -46,7 +46,6 @@ import {
   repoFilePath,
   repoJson,
   applyRequest,
-  discardRequest,
   TITLES_PATH,
   titleSource,
   titleFrom,
@@ -704,10 +703,6 @@ export default class App extends React.Component {
     const message = `Apply change from Spock: ${conv?.title || 'chat'}`.slice(0, 120);
     return repoJson(await fetch(...applyRequest(this.currentProject(), files, message)));
   };
-
-  /** Deletes a proposal branch an apply pushed. Resolves to {branch, deleted}; rejects on error. */
-  discardBranch = async (branch) =>
-    repoJson(await fetch(...discardRequest(this.currentProject(), branch)));
 
   /** Closes the pull request an apply opened, unmerged. Resolves to {closed}; rejects on error. */
   closePull = async (number) =>

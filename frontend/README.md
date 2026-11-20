@@ -118,10 +118,8 @@ fetch") when the connection drops right after it.
   (`git-agent.pulls.enabled`), the branch goes to git-agent's fork and git-agent opens a pull
   request with you as reviewer: the result links it, and **Close pull request** closes it unmerged
   (`POST /api/repo/pulls/close`); if Forgejo refuses the pull request, the branch is still pushed and
-  the reason shown. With the flow off, merge the branch yourself; **Discard branch** next to the
-  result deletes it (`POST /api/repo/discard` → git-agent's
-  `git_push_delete`, which only deletes `git-agent/…` branches). git-agent also deletes, every
-  night, the `git-agent/…` branches already merged into the branch they came from.
+  the reason shown. With the flow off, the result names the pushed branch; merge or delete it
+  yourself (Spock's Discard branch went with enhancement #4 phase E).
 - **git-agent pull requests.** The sidebar's **git-agent pull requests** button lists git-agent's
   open pull requests in every repo (`GET /api/repo/pulls` → git-agent's `git_list_pulls`;
   `src/components/PullsDialog.jsx`, `src/pulls.js`; it replaced the git-agent branches dialog on

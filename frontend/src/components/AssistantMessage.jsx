@@ -44,7 +44,6 @@ export default function AssistantMessage({ app, m, isLast, index }) {
         files={changed}
         project={app.currentProject()}
         onApply={app.applyChanges}
-        onDiscard={app.discardBranch}
         onClosePull={app.closePull}
       />
 

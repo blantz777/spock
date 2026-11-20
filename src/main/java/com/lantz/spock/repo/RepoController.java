@@ -22,11 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code GET /api/repo/files?ref=repo:branch[:dir]} → {@code {files[], truncated}}
  *   <li>{@code GET /api/repo/file?ref=repo:branch:path} → {@code {path, blob, content}}
  *   <li>{@code POST /api/repo/apply} {@code {ref, files[{path, content, base}], message}} → {@code
- *       {branch, commit, build, files[]}}: commits reviewed files to a proposal branch
- *   <li>{@code POST /api/repo/discard} {@code {ref: repo:git-agent/…}} → {@code {branch, deleted}}:
- *       deletes such a branch ("Discard branch")
- *   <li>{@code GET /api/repo/branches[?repo=]} → {@code {repos:[{repo, branches[]} | {repo,
- *       error}]}}: git-agent's proposal branches, oldest first (the "git-agent branches" dialog)
+ *       {branch, commit, build, files[], pr?, url?, prError?}}: commits reviewed files to a
+ *       proposal branch, and with git-agent's pull-request flow on opens a pull request from it
+ *   <li>{@code GET /api/repo/pulls[?repo=]}, {@code POST /api/repo/pulls/close} {@code {repo,
+ *       number}}, {@code POST /api/repo/pulls/revise} {@code {repo, number, instructions}}:
+ *       git-agent's pull requests (the "git-agent pull requests" dialog)
  * </ul>
  *
  * A bad ref answers 400 with git-agent's {@code {error}}; an unreachable router answers 502.
@@ -104,34 +104,6 @@ public class RepoController {
     return answer.getBody().has("conflicts")
         ? ResponseEntity.status(HttpStatus.CONFLICT).body(answer.getBody())
         : answer;
-  }
-
-  /**
-   * Deletes one of git-agent's proposal branches (git-agent's {@code git_push_delete}).
-   *
-   * @param body {@code {ref: "repo:git-agent/…"}}
-   * @return {@code {branch, deleted}}
-   */
-  @PostMapping("/api/repo/discard")
-  public ResponseEntity<JsonNode> discard(@RequestBody final JsonNode body) {
-    return call("git_push_delete", JSON.createObjectNode().put("ref", body.path("ref").asText()));
-  }
-
-  /**
-   * git-agent's proposal branches ({@code git_for_each_ref}): every repo, or one. It fetches each
-   * repo from the git server, so it gets the apply timeout rather than the read one.
-   *
-   * @param repo one repo, or none for all
-   * @return {@code {repos:[{repo, branches[{branch, source, sourceExists, merged, ahead, commit,
-   *     date, subject}]} | {repo, error}]}}
-   */
-  @GetMapping("/api/repo/branches")
-  public ResponseEntity<JsonNode> branches(@RequestParam(required = false) final String repo) {
-    final ObjectNode args = JSON.createObjectNode();
-    if (repo != null && !repo.isBlank()) {
-      args.put("repo", repo);
-    }
-    return call("git_for_each_ref", args, applyTimeout);
   }
 
   /**
