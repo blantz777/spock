@@ -3,6 +3,7 @@ package com.lantz.spock.conversations;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.lantz.spock.assist.ConversationSummarizer;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,12 +21,13 @@ import org.springframework.http.ResponseEntity;
 class ConversationControllerTest {
 
   @Mock private ConversationStore store;
+  @Mock private ConversationSummarizer summarizer;
 
   private ConversationController controller;
 
   @BeforeEach
   void setUp() {
-    controller = new ConversationController(store);
+    controller = new ConversationController(store, summarizer);
   }
 
   private ConversationRecord record(final String id, final String title) {
@@ -64,6 +66,7 @@ class ConversationControllerTest {
       assertAll(
           () -> assertEquals(HttpStatus.OK, result.getStatusCode()),
           () -> assertEquals(saved, result.getBody()));
+      verify(summarizer).saved("c1");
     }
 
     @Test

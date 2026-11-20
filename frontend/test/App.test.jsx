@@ -1978,3 +1978,119 @@ describe('git-agent branches', () => {
   });
 });
 
+describe('generated titles and search', () => {
+  const TITLE = 'POST /api/titles';
+  const patches = (fetchMock) => fetchMock.mock.calls.filter(([, i]) => i?.method === 'PATCH');
+
+  it('titles a new chat from its first exchange, saving locally and on the server', async () => {
+    const fetchMock = installFetch({
+      [`POST ${CHAT_URL}`]: sseRes([delta('Knead it.'), 'data: [DONE]\n']),
+      [TITLE]: jsonRes({ title: 'Baking Bread' }),
+    });
+    await renderApp();
+
+    await sendText('How do I bake bread?');
+    await flush();
+
+    const [[, init]] = callsTo(fetchMock, 'POST', '/api/titles');
+    expect(JSON.parse(init.body)).toEqual({
+      text: 'User: How do I bake bread?\n\nAssistant: Knead it.',
+    });
+    expect(within(document.querySelector('aside')).getByText('Baking Bread')).toBeInTheDocument();
+    expect(storedConversations()[0].title).toBe('Baking Bread');
+    const [[url, patch]] = patches(fetchMock);
+    expect(url).toMatch(/^\/api\/conversations\//);
+    expect(JSON.parse(patch.body)).toEqual({ title: 'Baking Bread' });
+  });
+
+  it('keeps the first message as the title when no title comes back or it fails', async () => {
+    const fetchMock = installFetch({
+      [`POST ${CHAT_URL}`]: sseRes([delta('Knead it.'), 'data: [DONE]\n']),
+      [TITLE]: { ok: true, status: 204, json: async () => null },
+    });
+    await renderApp();
+    await sendText('How do I bake bread?');
+    await flush();
+    expect(storedConversations()[0].title).toBe('How do I bake bread?');
+    expect(patches(fetchMock)).toHaveLength(0);
+
+    installFetch({
+      [`POST ${CHAT_URL}`]: sseRes([delta('Sure.'), 'data: [DONE]\n']),
+      [TITLE]: () => Promise.reject(new Error('down')),
+    });
+    fireEvent.click(screen.getByText('New chat'));
+    await sendText('Another question');
+    await flush();
+    expect(storedConversations()[0].title).toBe('Another question');
+  });
+
+  it('does not ask after a failed reply', async () => {
+    const fetchMock = installFetch({
+      [`POST ${CHAT_URL}`]: { ok: false, status: 500, statusText: 'Boom', text: async () => '' },
+    });
+    await renderApp();
+    await sendText('Hello');
+    await flush();
+    expect(callsTo(fetchMock, 'POST', '/api/titles')).toHaveLength(0);
+  });
+
+  it('does not ask after a later turn', async () => {
+    saveConversations([conv('c1', 'Old chat', exchange('q', 'a'))]);
+    const later = installFetch({
+      [`POST ${CHAT_URL}`]: sseRes([delta('More.'), 'data: [DONE]\n']),
+    });
+    await renderApp();
+    fireEvent.click(within(document.querySelector('aside')).getByText('Old chat'));
+    await sendText('And then?');
+    await flush();
+    expect(callsTo(later, 'POST', '/api/titles')).toHaveLength(0);
+  });
+
+  it('a rename while the title is on its way wins', async () => {
+    let answer;
+    installFetch({
+      [`POST ${CHAT_URL}`]: sseRes([delta('Knead it.'), 'data: [DONE]\n']),
+      [TITLE]: () => new Promise((resolve) => (answer = resolve)),
+    });
+    await renderApp();
+    await sendText('How do I bake bread?');
+    await flush();
+
+    const aside = document.querySelector('aside');
+    fireEvent.click(within(aside).getByTitle('Rename'));
+    fireEvent.change(within(aside).getByDisplayValue('How do I bake bread?'), {
+      target: { value: 'My bread' },
+    });
+    fireEvent.keyDown(within(aside).getByDisplayValue('My bread'), { key: 'Enter' });
+    await act(async () => answer(jsonRes({ title: 'Baking Bread' })));
+    await flush();
+
+    expect(storedConversations()[0].title).toBe('My bread');
+  });
+
+  it('searches titles and summaries; Escape clears', async () => {
+    installFetch({
+      '/api/conversations': jsonRes([
+        { id: 'a', title: 'Sourdough', updatedAt: 3, messages: exchange('q', 'a'), summary: 'Starter and hydration' },
+        { id: 'b', title: 'Gradle', updatedAt: 2, messages: exchange('q', 'a') },
+      ]),
+    });
+    await renderApp();
+    const aside = document.querySelector('aside');
+    const search = within(aside).getByLabelText('Search conversations');
+
+    fireEvent.change(search, { target: { value: 'hydration' } });
+    expect(within(aside).getByText('Sourdough')).toBeInTheDocument();
+    expect(within(aside).queryByText('Gradle')).toBeNull();
+    expect(within(aside).getByText('Sourdough').closest('.sp-conv').title).toBe(
+      'Starter and hydration',
+    );
+
+    fireEvent.change(search, { target: { value: 'kotlin' } });
+    expect(within(aside).getByText('No conversation matches.')).toBeInTheDocument();
+
+    fireEvent.keyDown(search, { key: 'Escape' });
+    fireEvent.keyDown(search, { key: 'a' });
+    expect(within(aside).getByText('Gradle')).toBeInTheDocument();
+  });
+});

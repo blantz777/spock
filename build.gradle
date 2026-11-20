@@ -23,6 +23,7 @@ configurations.all {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'com.lantz:cloud-chat:1.0.1-SNAPSHOT'    // titles and summaries: the router's apple model
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
 

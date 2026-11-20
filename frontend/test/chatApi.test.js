@@ -23,6 +23,11 @@ import {
   repoJson,
   trimBaseUrl,
   withAuth,
+  titleSource,
+  titleFrom,
+  matchesSearch,
+  TITLE_SOURCE_CHARS,
+  FAILED_REPLY_MARK,
 } from '../src/chatApi.js';
 
 const conv = {
@@ -313,5 +318,55 @@ describe('conversation API helpers', () => {
 
   it('encodes the conversation id in the path', () => {
     expect(conversationPath('a b/c')).toBe('/api/conversations/a%20b%2Fc');
+  });
+});
+
+describe('titles and search', () => {
+  const conv = (messages, title = 'Hi') => ({ id: 'c1', title, messages });
+  const user = { role: 'user', content: 'How do I bake bread?' };
+
+  it('titleSource: the first exchange, only after a successful first reply', () => {
+    expect(titleSource(conv([user, { role: 'assistant', content: 'Knead it.' }]))).toBe(
+      'User: How do I bake bread?\n\nAssistant: Knead it.',
+    );
+    expect(
+      titleSource(conv([{ role: 'user', content: '' }, { role: 'assistant', content: 'A.' }], 'pic.png')),
+    ).toBe('User: pic.png\n\nAssistant: A.');
+    expect(titleSource(conv([{ role: 'user' }, { role: 'assistant', content: 'A.' }], ''))).toBe(
+      'User: \n\nAssistant: A.',
+    );
+    expect(
+      titleSource(conv([user, { role: 'assistant', content: 'x'.repeat(5000) }])),
+    ).toHaveLength(TITLE_SOURCE_CHARS);
+    expect(titleSource(undefined)).toBeNull();
+    expect(titleSource(conv([user]))).toBeNull();
+    expect(titleSource(conv([user, { role: 'assistant', content: '' }]))).toBeNull();
+    expect(titleSource(conv([user, { role: 'user', content: 'again' }]))).toBeNull();
+    expect(
+      titleSource(conv([user, { role: 'assistant', content: `\n\n**${FAILED_REPLY_MARK}** 500` }])),
+    ).toBeNull();
+  });
+
+  it('titleFrom: a trimmed title or null', () => {
+    expect(titleFrom({ title: '  Baking Bread ' })).toBe('Baking Bread');
+    expect(titleFrom({ title: 'y'.repeat(100) })).toHaveLength(80);
+    expect(titleFrom({ title: '  ' })).toBeNull();
+    expect(titleFrom({ title: 3 })).toBeNull();
+    expect(titleFrom(null)).toBeNull();
+  });
+
+  it('matchesSearch: every word in the title or summary, any case', () => {
+    const c = { title: 'Sourdough', summary: 'Starter feeding and Hydration' };
+    expect(matchesSearch(c, '')).toBe(true);
+    expect(matchesSearch(c, undefined)).toBe(true);
+    expect(matchesSearch(c, 'sourdough  HYDRATION')).toBe(true);
+    expect(matchesSearch(c, 'starter rye')).toBe(false);
+    expect(matchesSearch({}, 'x')).toBe(false);
+  });
+
+  it('fromRemoteConversations keeps the server\'s summary', () => {
+    expect(
+      fromRemoteConversations([{ id: 'a', title: 't', updatedAt: 1, summary: 'About t' }])[0],
+    ).toEqual({ id: 'a', title: 't', messages: [], updatedAt: 1, summary: 'About t' });
   });
 });

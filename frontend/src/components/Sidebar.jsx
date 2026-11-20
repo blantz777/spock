@@ -1,9 +1,11 @@
 import React from 'react';
 import { S } from '../styles.js';
+import { matchesSearch } from '../chatApi.js';
 
 /** Extracted from App: renders with the App instance's state and handlers. */
 export default function Sidebar({ app }) {
-  const { conversations, activeId, isMobile, settings } = app.state;
+  const { conversations, activeId, isMobile, settings, searchQuery } = app.state;
+  const shown = conversations.filter((c) => matchesSearch(c, searchQuery));
   const style = isMobile
     ? {
         ...S.sidebarBase,
@@ -39,13 +41,25 @@ export default function Sidebar({ app }) {
 
       <div className="spock-scroll" style={{ flex: 1, overflowY: 'auto', padding: '2px 10px 10px' }}>
         <div style={S.sectionLabel}>Conversations</div>
-        {conversations.map((c) => {
+        {conversations.length > 0 && (
+          <input
+            type="search"
+            aria-label="Search conversations"
+            placeholder="Search titles and summaries"
+            value={searchQuery}
+            onChange={(e) => app.setState({ searchQuery: e.target.value })}
+            onKeyDown={(e) => e.key === 'Escape' && app.setState({ searchQuery: '' })}
+            style={S.searchInput}
+          />
+        )}
+        {shown.map((c) => {
           const isEditing = app.state.editingConvId === c.id;
           return (
             <div
               key={c.id}
               className="sp-conv"
               onClick={() => !isEditing && app.selectConv(c.id)}
+              title={c.summary || undefined}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -139,6 +153,9 @@ export default function Sidebar({ app }) {
             </div>
           );
         })}
+        {conversations.length > 0 && shown.length === 0 && (
+          <div style={S.sidebarNote}>No conversation matches.</div>
+        )}
         {conversations.length === 0 && (
           <div
             style={{

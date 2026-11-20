@@ -16,6 +16,8 @@ Browser ── GET  /                    → the chat page (frontend/, built int
                                      → RepoController → RouterMcpClient → <router>/mcp
                                        → git-agent's git_ls_tree / git_cat_file / git_for_each_ref /
                                          git_apply_files / git_push_delete
+        ── POST /api/titles                  → TitleController → AppleAssistant → <router>/v1/chat/completions
+                                       (model "apple": Apple's on-device model, fm serve)
         ── POST {chatBaseUrl}/chat/completions  (streaming, straight from the browser)
                                      → the router (model "auto"), or OpenAI / Groq / Ollama / custom
 ```
@@ -34,7 +36,13 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
   with Delete (see `frontend/README.md`; how to test them on the live cluster:
   [`docs/TESTING.md`](docs/TESTING.md));
 - provider presets with a live model list;
-- ↑/↓ prompt history.
+- ↑/↓ prompt history;
+- generated titles and searchable one-line summaries from Apple's on-device model, through the
+  router's `apple` alias (`assist/`): after a chat's first reply the page asks `POST /api/titles`
+  and uses the answer unless the chat was renamed meanwhile (spock#2); a conversation that rests
+  `spock.summary.idle-seconds` after a save gets a rolling one-line summary
+  (`ConversationSummarizer`, stored as `summary` and owned by the server, so the page's saves keep
+  it), which the sidebar's search box matches along with titles (spock#3). Both are best-effort.
 
 ## Build, run, deploy
 

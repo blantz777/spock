@@ -132,10 +132,12 @@ public class ConversationStore {
       final Project project,
       final ModelChoice modelChoice) {
     synchronized (this) {
+      final Path file = fileFor(id);
       final ConversationRecord record =
           new ConversationRecord(
-              id, title, messages, Instant.now().toEpochMilli(), project, modelChoice);
-      writeRecord(fileFor(id), record);
+                  id, title, messages, Instant.now().toEpochMilli(), project, modelChoice)
+              .keepingSummaryOf(read(file).orElse(null));
+      writeRecord(file, record);
       return record;
     }
   }
@@ -153,23 +155,68 @@ public class ConversationStore {
     synchronized (this) {
       final Path file = fileFor(id);
       if (!Files.isRegularFile(file)) return Optional.empty();
-      final ConversationRecord existing;
-      try {
-        existing = mapper.readValue(file.toFile(), ConversationRecord.class);
-      } catch (IOException e) {
-        log.warn("ConversationStore: rename failed to read {}: {}", id, e.getMessage());
+      final Optional<ConversationRecord> existing = read(file);
+      if (existing.isEmpty()) {
+        log.warn("ConversationStore: rename failed to read {}", id);
         return Optional.empty();
       }
+      final ConversationRecord old = existing.get();
       final ConversationRecord renamed =
           new ConversationRecord(
-              id,
-              title,
-              existing.messages(),
-              Instant.now().toEpochMilli(),
-              existing.project(),
-              existing.modelChoice());
+                  id,
+                  title,
+                  old.messages(),
+                  Instant.now().toEpochMilli(),
+                  old.project(),
+                  old.modelChoice())
+              .keepingSummaryOf(old);
       writeRecord(file, renamed);
       return Optional.of(renamed);
+    }
+  }
+
+  /**
+   * Reads one conversation.
+   *
+   * @param id the conversation id
+   * @return the conversation, or {@link Optional#empty()} if there is none (or it can't be read)
+   * @throws IllegalArgumentException if {@code id} is blank or looks like a path-traversal attempt
+   */
+  public Optional<ConversationRecord> find(final String id) {
+    synchronized (this) {
+      return read(fileFor(id));
+    }
+  }
+
+  /**
+   * Stores a conversation's summary without touching anything else, its timestamp included. A no-op
+   * when the conversation is gone.
+   *
+   * @param id the conversation id
+   * @param summary the one-line summary
+   * @param messageCount how many messages it covers
+   * @return the updated conversation, or {@link Optional#empty()} if there is none
+   * @throws IllegalArgumentException if {@code id} is blank or looks like a path-traversal attempt
+   */
+  public Optional<ConversationRecord> saveSummary(
+      final String id, final String summary, final int messageCount) {
+    synchronized (this) {
+      final Path file = fileFor(id);
+      final Optional<ConversationRecord> updated =
+          read(file).map(r -> r.withSummary(summary, messageCount));
+      updated.ifPresent(r -> writeRecord(file, r));
+      return updated;
+    }
+  }
+
+  // The stored conversation in a file, or empty when there's none or it can't be parsed.
+  private Optional<ConversationRecord> read(final Path file) {
+    if (!Files.isRegularFile(file)) return Optional.empty();
+    try {
+      return Optional.of(mapper.readValue(file.toFile(), ConversationRecord.class));
+    } catch (IOException e) {
+      log.warn("ConversationStore: can't read {}: {}", file.getFileName(), e.getMessage());
+      return Optional.empty();
     }
   }
 

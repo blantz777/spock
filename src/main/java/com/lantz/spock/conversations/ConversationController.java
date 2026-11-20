@@ -1,5 +1,6 @@
 package com.lantz.spock.conversations;
 
+import com.lantz.spock.assist.ConversationSummarizer;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,14 +35,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConversationController {
 
   private final ConversationStore store;
+  private final ConversationSummarizer summarizer;
 
   /**
    * Creates a {@code ConversationController} backed by the given store.
    *
    * @param store the persistence layer
+   * @param summarizer summarizes a conversation once it goes idle after a save
    */
-  public ConversationController(final ConversationStore store) {
+  public ConversationController(
+      final ConversationStore store, final ConversationSummarizer summarizer) {
     this.store = store;
+    this.summarizer = summarizer;
   }
 
   /**
@@ -66,8 +71,10 @@ public class ConversationController {
   public ResponseEntity<ConversationRecord> save(
       @PathVariable final String id, @RequestBody final UpsertRequest body) {
     try {
-      return ResponseEntity.ok(
-          store.save(id, body.title(), body.messages(), body.project(), body.modelChoice()));
+      final ConversationRecord saved =
+          store.save(id, body.title(), body.messages(), body.project(), body.modelChoice());
+      summarizer.saved(id);
+      return ResponseEntity.ok(saved);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.badRequest().build();
     }

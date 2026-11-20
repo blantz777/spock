@@ -221,6 +221,7 @@ export function fromRemoteConversations(remote) {
     updatedAt: r.updatedAt || 0,
     ...(r.project ? { project: r.project } : {}),
     ...(r.modelChoice ? { modelChoice: r.modelChoice } : {}),
+    ...(r.summary ? { summary: r.summary } : {}),
   }));
 }
 
@@ -236,6 +237,46 @@ export function mergeConversations(local, remote) {
     if (!l || (l.updatedAt || 0) <= r.updatedAt) byId.set(r.id, r);
   });
   return [...byId.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+/** Spock's title endpoint: a short title from the router's on-device Apple model. */
+export const TITLES_PATH = '/api/titles';
+
+/** Characters of the first exchange a title is written from. */
+export const TITLE_SOURCE_CHARS = 2000;
+
+/** A failed reply's marker (stream()): such a reply is not worth titling from. */
+export const FAILED_REPLY_MARK = '⚠ Request failed.';
+
+/**
+ * The text a new conversation's title is written from: its first message and the start of the
+ * reply, or null when there is no successful reply to title from.
+ */
+export function titleSource(conv) {
+  if (!conv || conv.messages.length !== 2) return null;
+  const [first, reply] = conv.messages;
+  if (reply.role !== 'assistant' || !reply.content || reply.content.includes(FAILED_REPLY_MARK)) {
+    return null;
+  }
+  const question = first.content || conv.title || '';
+  return `User: ${question}\n\nAssistant: ${reply.content}`.slice(0, TITLE_SOURCE_CHARS);
+}
+
+/** The title in a {@code POST /api/titles} answer, or null. */
+export function titleFrom(json) {
+  const title = json && typeof json.title === 'string' ? json.title.trim() : '';
+  return title ? title.slice(0, 80) : null;
+}
+
+/**
+ * Whether a conversation matches a sidebar search: every word of the query appears in its title
+ * or its summary (written by the server when the chat goes idle), ignoring case.
+ */
+export function matchesSearch(conv, query) {
+  const words = (query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = `${conv.title || ''} ${conv.summary || ''}`.toLowerCase();
+  return words.every((w) => text.includes(w));
 }
 
 /** The path of one conversation in the conversation API. */

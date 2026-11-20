@@ -320,4 +320,52 @@ class ConversationStoreTest {
       assertThrows(IllegalArgumentException.class, () -> store.delete("../evil"));
     }
   }
+
+  @Nested
+  @DisplayName("summaries")
+  class SummaryTest {
+
+    @Test
+    @DisplayName("saveSummary stores it without changing the timestamp; find reads it back")
+    void saveSummaryKeepsTimestamp() {
+      final ConversationRecord saved = store.save("c1", "Bread", List.of(msg("user", "hi")));
+
+      final Optional<ConversationRecord> updated = store.saveSummary("c1", "About bread", 1);
+
+      assertAll(
+          () -> assertEquals("About bread", updated.orElseThrow().summary()),
+          () -> assertEquals(1, updated.orElseThrow().summaryMessages()),
+          () -> assertEquals(saved.updatedAt(), updated.orElseThrow().updatedAt()),
+          () -> assertEquals("About bread", store.find("c1").orElseThrow().summary()),
+          () -> assertTrue(store.saveSummary("gone", "x", 1).isEmpty()),
+          () -> assertTrue(store.find("gone").isEmpty()));
+    }
+
+    @Test
+    @DisplayName("a save from the page or a rename keeps the server's summary")
+    void saveAndRenameKeepSummary() {
+      store.save("c1", "Bread", List.of(msg("user", "hi")));
+      store.saveSummary("c1", "About bread", 1);
+
+      final ConversationRecord resaved =
+          store.save("c1", "Bread", List.of(msg("user", "hi"), msg("assistant", "yo")));
+      final ConversationRecord renamed = store.rename("c1", "Sourdough").orElseThrow();
+
+      assertAll(
+          () -> assertEquals("About bread", resaved.summary()),
+          () -> assertEquals(1, resaved.summaryMessages()),
+          () -> assertEquals("About bread", renamed.summary()),
+          () -> assertEquals("Sourdough", renamed.title()));
+    }
+
+    @Test
+    @DisplayName("an unreadable file reads as missing")
+    void unreadableFile() throws Exception {
+      Files.createDirectories(dir);
+      Files.writeString(dir.resolve("bad.json"), "{not json");
+      assertAll(
+          () -> assertTrue(store.find("bad").isEmpty()),
+          () -> assertTrue(store.rename("bad", "x").isEmpty()));
+    }
+  }
 }

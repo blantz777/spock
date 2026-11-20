@@ -46,6 +46,9 @@ import {
   repoJson,
   applyRequest,
   discardRequest,
+  TITLES_PATH,
+  titleSource,
+  titleFrom,
 } from './chatApi.js';
 
 const MOBILE_BREAKPOINT = 820;
@@ -92,6 +95,8 @@ export default class App extends React.Component {
     elapsed: 0,
     // The cluster router's chat URL from /api/config, used by the Cluster and Custom presets.
     clusterBaseUrl: null,
+    // The sidebar's search: matches titles and the server's one-line summaries.
+    searchQuery: '',
   };
 
   msgRef = React.createRef();
@@ -889,12 +894,53 @@ export default class App extends React.Component {
       () => {
         this.persistConversations();
         this.syncConversationRemote(id);
+        this.requestTitle(id);
       },
     );
 
     this.streamStart = null;
     this.controller = null;
     this.streamingId = null;
+  }
+
+  /**
+   * After a conversation's first reply, asks Spock's server for a short title (the router's
+   * on-device Apple model) and uses it in place of the first message's 44 characters — unless the
+   * title changed meanwhile (a rename) or is being edited. Best-effort: no title keeps the old one.
+   */
+  requestTitle(id) {
+    const conv = this.state.conversations.find((c) => c.id === id);
+    const text = titleSource(conv);
+    if (!text) return;
+    const autoTitle = conv.title;
+    fetch(TITLES_PATH, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    })
+      .then((res) => (res.ok && res.status !== 204 ? res.json() : null))
+      .then((json) => {
+        const title = titleFrom(json);
+        if (!title) return;
+        let applied = false;
+        this.setState(
+          (st) => ({
+            conversations: st.conversations.map((c) => {
+              if (c.id !== id || c.title !== autoTitle || st.editingConvId === id) return c;
+              applied = true;
+              return { ...c, title };
+            }),
+          }),
+          () => {
+            if (!applied) return;
+            this.persistConversations();
+            this.renameConversationRemote(id, title);
+          },
+        );
+      })
+      .catch(() => {
+        /* no title: keep the first message's */
+      });
   }
 
   stop = () => this.controller?.abort();
