@@ -1,6 +1,6 @@
 import React from 'react';
 import { S } from '../styles.js';
-import { PRESETS } from '../providers.js';
+import { PRESETS, REASONING_EFFORTS } from '../providers.js';
 
 /** Extracted from App: renders with the App instance's state and handlers. */
 export default function Settings({ app }) {
@@ -220,6 +220,42 @@ export default function Settings({ app }) {
             {!!modelsError && !modelsLoading && (
               <div style={{ marginTop: 10, fontSize: 12.5, color: '#b06a3a' }}>{modelsError}</div>
             )}
+          </div>
+
+          <div>
+            <label style={S.fieldLabel}>Reasoning effort</label>
+            <div style={{ display: 'flex', gap: 7 }}>
+              {REASONING_EFFORTS.map(([value, label]) => {
+                const selected = (settings.reasoningEffort || '') === value;
+                return (
+                  <button
+                    key={label}
+                    aria-pressed={selected}
+                    onClick={() =>
+                      app.setState((st) => ({
+                        settings: { ...st.settings, reasoningEffort: value },
+                      }))
+                    }
+                    style={{
+                      flex: 1,
+                      padding: '8px 0',
+                      border: `1px solid ${selected ? '#bd5d3a' : '#e0d5c2'}`,
+                      background: selected ? '#f3e7df' : '#fffefb',
+                      borderRadius: 8,
+                      fontSize: 13,
+                      fontWeight: selected ? 600 : 500,
+                      color: '#4a443d',
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <p style={{ margin: '8px 0 0', fontSize: 11.5, color: '#8a8175', lineHeight: 1.5 }}>
+              How long a reasoning model thinks before answering. On the cluster it applies to
+              gpt-oss (brainiac, and auto when it goes there); Default leaves it to the model.
+            </p>
           </div>
         </div>
 

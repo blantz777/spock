@@ -58,6 +58,8 @@ export function chatRequest({ settings, conv, systemPrompt, temperature, signal 
         temperature: temperature ?? 0.7,
         stream: true,
         stream_options: { include_usage: true },
+        // Only when chosen: models without reasoning refuse the field.
+        ...(settings.reasoningEffort ? { reasoning_effort: settings.reasoningEffort } : {}),
         ...metadata,
       }),
     },

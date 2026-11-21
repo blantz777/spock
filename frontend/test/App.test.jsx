@@ -1804,6 +1804,22 @@ describe('settings', () => {
     expect(localStorage.getItem('spock.settings')).toBeNull();
   });
 
+  it('picks a reasoning effort and saves it with the settings', async () => {
+    installFetch({});
+    await renderApp();
+    await openSettings();
+
+    const pressed = () =>
+      ['Default', 'Low', 'Medium', 'High'].filter(
+        (l) => screen.getByRole('button', { name: l }).getAttribute('aria-pressed') === 'true',
+      );
+    expect(pressed()).toEqual(['Default']);
+    fireEvent.click(screen.getByRole('button', { name: 'High' }));
+    expect(pressed()).toEqual(['High']);
+    fireEvent.click(screen.getByText('Save'));
+    expect(JSON.parse(localStorage.getItem('spock.settings')).reasoningEffort).toBe('high');
+  });
+
   it('fetches the model list and picks one', async () => {
     const fetchMock = installFetch({
       [MODELS_URL]: jsonRes({ data: [{ id: 'zeta' }, { id: 'auto' }, { id: 'alpha' }] }),

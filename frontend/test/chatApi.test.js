@@ -96,6 +96,12 @@ describe('request building', () => {
   it('defaults the temperature', () => {
     const [, init] = chatRequest({ settings: { baseUrl: 'u', model: 'm' }, conv });
     expect(JSON.parse(init.body).temperature).toBe(0.7);
+    expect(JSON.parse(init.body)).not.toHaveProperty('reasoning_effort');
+    const [, high] = chatRequest({
+      settings: { baseUrl: 'u', model: 'm', reasoningEffort: 'high' },
+      conv,
+    });
+    expect(JSON.parse(high.body).reasoning_effort).toBe('high');
     expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
   });
 

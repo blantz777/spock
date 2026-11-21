@@ -52,7 +52,19 @@ export const DEFAULT_SETTINGS = {
   baseUrl: PRESETS.openai.baseUrl,
   apiKey: '',
   model: PRESETS.openai.model,
+  reasoningEffort: '',
 };
+
+/**
+ * Reasoning effort choices, sent as OpenAI's `reasoning_effort`; '' sends none (the model's or the
+ * router's own). On the cluster it reaches gpt-oss (brainiac, and auto when it routes there).
+ */
+export const REASONING_EFFORTS = [
+  ['', 'Default'],
+  ['low', 'Low'],
+  ['medium', 'Medium'],
+  ['high', 'High'],
+];
 
 export const SUGGESTIONS = [
   'Explain the Vulcan nerve pinch, scientifically',

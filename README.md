@@ -37,6 +37,8 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
   requests with Revise (a `/git-agent` comment git-agent answers on the pull request) and Close (see `frontend/README.md`; how to test them on the live cluster:
   [`docs/TESTING.md`](docs/TESTING.md));
 - provider presets with a live model list;
+- a reasoning effort choice (Default / Low / Medium / High), sent as `reasoning_effort` when set;
+  on the cluster it reaches gpt-oss (brainiac, and `auto` when it routes there; Ai-router#5);
 - ↑/↓ prompt history;
 - generated titles and searchable one-line summaries from Apple's on-device model, through the
   router's `apple` alias (`assist/`): after a chat's first reply the page asks `POST /api/titles`
