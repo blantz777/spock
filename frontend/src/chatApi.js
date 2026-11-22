@@ -39,13 +39,27 @@ export function buildMessages(conv, systemPrompt) {
   );
 }
 
+/** A new id for one request, which feedback on its answer names (spock#12). */
+export function newRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * The cluster router's {@code metadata}: the project (code context limited to its repo) and the
+ * request id (feedback). Other providers don't get the field.
+ */
+function routerMetadata(settings, conv, requestId) {
+  if (!isClusterProvider(settings.provider)) return {};
+  const metadata = {};
+  if (conv.project) metadata.project = conv.project.repo;
+  if (requestId) metadata.request_id = requestId;
+  return Object.keys(metadata).length ? { metadata } : {};
+}
+
 /** The streaming chat-completions request: [url, fetch init]. */
-export function chatRequest({ settings, conv, systemPrompt, temperature, signal }) {
-  // The router limits code context to a project's repo; other providers don't get the field.
-  const metadata =
-    conv.project && isClusterProvider(settings.provider)
-      ? { metadata: { project: conv.project.repo } }
-      : {};
+export function chatRequest({ settings, conv, systemPrompt, temperature, signal, requestId }) {
+  const metadata = routerMetadata(settings, conv, requestId);
   return [
     `${trimBaseUrl(settings.baseUrl)}/chat/completions`,
     {
@@ -62,6 +76,21 @@ export function chatRequest({ settings, conv, systemPrompt, temperature, signal 
         ...(settings.reasoningEffort ? { reasoning_effort: settings.reasoningEffort } : {}),
         ...metadata,
       }),
+    },
+  ];
+}
+
+/**
+ * A thumbs up or down on one answer, with an optional note, for the router's feedback log
+ * (spock#12): [url, fetch init].
+ */
+export function feedbackRequest(settings, requestId, rating, note = '') {
+  return [
+    `${trimBaseUrl(settings.baseUrl)}/feedback`,
+    {
+      method: 'POST',
+      headers: withAuth(settings.apiKey, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ request_id: requestId, rating, ...(note ? { note } : {}) }),
     },
   ];
 }
@@ -153,14 +182,20 @@ export async function readSseStream(body, onEvent) {
  * client-only UI state such as {@code pending} or {@code duration}.
  */
 export function toPersistableMessages(messages) {
-  return messages.map(({ role, content, images, files, model, provider }) => ({
-    role,
-    content,
-    images: images || [],
-    files: files || [],
-    ...(model ? { model } : {}),
-    ...(provider ? { provider } : {}),
-  }));
+  return messages.map(
+    ({ role, content, images, files, model, provider, requestId, feedback, feedbackNote }) => ({
+      role,
+      content,
+      images: images || [],
+      files: files || [],
+      ...(model ? { model } : {}),
+      ...(provider ? { provider } : {}),
+      // Feedback on the reply (spock#12): the router's request id, the vote and its note.
+      ...(requestId ? { requestId } : {}),
+      ...(feedback ? { feedback } : {}),
+      ...(feedbackNote ? { feedbackNote } : {}),
+    }),
+  );
 }
 
 /**

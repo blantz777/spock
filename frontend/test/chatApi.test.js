@@ -5,7 +5,9 @@ import {
   chunkDelta,
   completionText,
   conversationPath,
+  feedbackRequest,
   fromRemoteConversations,
+  newRequestId,
   httpErrorMessage,
   mergeConversations,
   modelsRequest,
@@ -188,6 +190,38 @@ describe('project helpers', () => {
     expect(body('custom', withProject).metadata).toEqual({ project: 'spock' });
     expect(body('openai', withProject).metadata).toBeUndefined();
     expect(body('ollama', conv).metadata).toBeUndefined();
+  });
+
+  it('sends metadata.request_id only to the cluster router', () => {
+    const body = (provider, c, requestId) =>
+      JSON.parse(chatRequest({ settings: settings(provider), conv: c, requestId })[1].body);
+    const withProject = { ...conv, project: { repo: 'spock', branch: 'main' } };
+    expect(body('ollama', conv, 'r1').metadata).toEqual({ request_id: 'r1' });
+    expect(body('ollama', withProject, 'r1').metadata).toEqual({ project: 'spock', request_id: 'r1' });
+    expect(body('openai', conv, 'r1').metadata).toBeUndefined();
+  });
+
+  it('builds the feedback request, with a note only when there is one', () => {
+    const [url, init] = feedbackRequest({ baseUrl: 'http://r/v1/', apiKey: 'k' }, 'r1', 'up');
+    expect(url).toBe('http://r/v1/feedback');
+    expect(init.headers.Authorization).toBe('Bearer k');
+    expect(JSON.parse(init.body)).toEqual({ request_id: 'r1', rating: 'up' });
+    expect(JSON.parse(feedbackRequest({ baseUrl: 'x' }, 'r1', 'down', 'n')[1].body).note).toBe('n');
+  });
+
+  it('makes request ids, with or without crypto.randomUUID', () => {
+    expect(newRequestId()).toMatch(/^[0-9a-f-]{36}$/);
+    vi.stubGlobal('crypto', {});
+    expect(newRequestId()).toMatch(/^r-/);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the request id and feedback when saving', () => {
+    expect(
+      toPersistableMessages([
+        { role: 'assistant', content: 'a', requestId: 'r', feedback: 'down', feedbackNote: 'n' },
+      ])[0],
+    ).toMatchObject({ requestId: 'r', feedback: 'down', feedbackNote: 'n' });
   });
 
   it('builds refs and repo URLs', () => {

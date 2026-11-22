@@ -49,4 +49,19 @@ class ConversationRecordTest {
         () -> assertEquals("A.java", withFile.files().get(0).path()),
         () -> assertThrows(UnsupportedOperationException.class, () -> withFile.files().clear()));
   }
+
+  @Test
+  @DisplayName("ConversationMessage keeps a reply's request id and feedback")
+  void messageFeedback() {
+    final ConversationMessage rated =
+        new ConversationMessage(
+            "assistant", "a", null, null, "auto", "ollama", "r1", "down", "too vague");
+    final ConversationMessage plain =
+        new ConversationMessage("assistant", "a", null, null, "auto", "ollama");
+    assertAll(
+        () -> assertEquals("r1", rated.requestId()),
+        () -> assertEquals("down", rated.feedback()),
+        () -> assertEquals("too vague", rated.feedbackNote()),
+        () -> assertEquals(null, plain.requestId()));
+  }
 }

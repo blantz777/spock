@@ -19,6 +19,9 @@ import java.util.List;
  *     shown as a "model changed" note, never sent to a model
  * @param provider the provider preset of that model (e.g. {@code ollama} for the cluster), or
  *     {@code null}
+ * @param requestId the id the router traced the reply's request under (spock#12), or {@code null}
+ * @param feedback {@code up} or {@code down} when the reply was rated, else {@code null}
+ * @param feedbackNote the note sent with the rating, or {@code null}
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -28,7 +31,10 @@ public record ConversationMessage(
     List<String> images,
     List<AttachedFile> files,
     String model,
-    String provider) {
+    String provider,
+    String requestId,
+    String feedback,
+    String feedbackNote) {
 
   /** Defaults {@code null} lists to empty and makes them unmodifiable. */
   public ConversationMessage {
@@ -63,5 +69,25 @@ public record ConversationMessage(
       final List<String> images,
       final List<AttachedFile> files) {
     this(role, content, images, files, null, null);
+  }
+
+  /**
+   * A message with the model and provider that answered, and no feedback.
+   *
+   * @param role {@code user} or {@code assistant}
+   * @param content the text
+   * @param images image data URLs
+   * @param files attached files
+   * @param model the model that answered (assistant messages)
+   * @param provider the provider it was asked of
+   */
+  public ConversationMessage(
+      final String role,
+      final String content,
+      final List<String> images,
+      final List<AttachedFile> files,
+      final String model,
+      final String provider) {
+    this(role, content, images, files, model, provider, null, null, null);
   }
 }

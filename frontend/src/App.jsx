@@ -4,6 +4,7 @@ import {
   PRESETS,
   DEFAULT_SETTINGS,
   formatUsage,
+  isClusterProvider,
   presetBaseUrl,
 } from './providers.js';
 import { STORAGE_KEYS, readJson, readString, writeJson, writeString } from './storage.js';
@@ -27,6 +28,8 @@ import { closePullRequest } from './pulls.js';
 import ModelChange from './components/ModelChange.jsx';
 import {
   chatRequest,
+  feedbackRequest,
+  newRequestId,
   chunkDelta,
   completionText,
   conversationPath,
@@ -596,8 +599,38 @@ export default class App extends React.Component {
   /** A reply about to stream, recording the model and provider it was asked of. */
   pendingReply() {
     const { model, provider } = this.state.settings;
-    return { role: 'assistant', content: '', pending: true, model, provider };
+    const reply = { role: 'assistant', content: '', pending: true, model, provider };
+    // The router ties feedback on the answer to this id (spock#12); other providers have no use.
+    if (isClusterProvider(provider)) reply.requestId = newRequestId();
+    return reply;
   }
+
+  /**
+   * Records a thumbs up or down (and a note) on an answer of the active chat, and sends it to the
+   * router's feedback log. A failed send only logs: the vote is kept with the chat either way.
+   */
+  rateAnswer = (index, rating, note = '') => {
+    const conv = this.activeConv();
+    const m = conv?.messages[index];
+    if (!m?.requestId) return;
+    this.setState(
+      (st) => ({
+        conversations: st.conversations.map((c) => {
+          if (c.id !== conv.id) return c;
+          const messages = [...c.messages];
+          messages[index] = { ...messages[index], feedback: rating, feedbackNote: note || undefined };
+          return { ...c, messages };
+        }),
+      }),
+      () => {
+        this.persistConversations();
+        this.syncConversationRemote(conv.id);
+      },
+    );
+    fetch(...feedbackRequest(this.state.settings, m.requestId, rating, note)).catch((err) =>
+      console.warn('Feedback not sent:', err.message),
+    );
+  };
 
   // ---------------------------------------------------------------- projects
 
@@ -813,6 +846,7 @@ export default class App extends React.Component {
           systemPrompt: this.props.systemPrompt,
           temperature: this.props.temperature,
           signal: this.controller.signal,
+          requestId: conv.messages[conv.messages.length - 1]?.requestId,
         }),
       );
 

@@ -40,6 +40,10 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
 - a reasoning effort choice (Default / Low / Medium / High), sent as `reasoning_effort` when set;
   on the cluster it reaches gpt-oss (brainiac, and `auto` when it routes there; Ai-router#5);
 - ↑/↓ prompt history;
+- 👍/👎 on answers from the cluster's router, with an optional note (spock#12): each request
+  sends `metadata.request_id`, the router traces what it did (route, models, retrieval, tool), and
+  the vote goes to the router's `POST /v1/feedback`, which logs both; the vote and the request id
+  are saved with the chat (`ConversationMessage.requestId`, `feedback`, `feedbackNote`);
 - generated titles and searchable one-line summaries from Apple's on-device model, through the
   router's `apple` alias (`assist/`): after a chat's first reply the page asks `POST /api/titles`
   and uses the answer unless the chat was renamed meanwhile (spock#2); a conversation that rests

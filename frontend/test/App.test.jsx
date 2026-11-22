@@ -487,6 +487,8 @@ describe('sending and streaming', () => {
           files: [],
           model: 'auto',
           provider: 'ollama',
+          // The router's request id, for feedback on the answer (spock#12).
+          requestId: expect.any(String),
         },
       ],
       modelChoice: { model: 'auto', provider: 'ollama' },
@@ -1149,7 +1151,7 @@ describe('project workspaces', () => {
     await flush();
     const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
     const body = JSON.parse(init.body);
-    expect(body.metadata).toEqual({ project: 'spock' });
+    expect(body.metadata).toEqual({ project: 'spock', request_id: expect.any(String) });
     expect(body.messages[0].content).toContain('```java src/A.java\nclass A {}\n```');
     const saved = storedConversations()[0];
     expect(saved.project).toEqual({ repo: 'spock', branch: 'main' });
@@ -1584,6 +1586,83 @@ describe('model changes', () => {
     expect(screen.getAllByRole('note').at(-1)).toHaveTextContent(
       'Model changed: gpt-4o-mini (OpenAI) → auto (Cluster)',
     );
+  });
+});
+
+describe('feedback on answers (spock#12)', () => {
+  const FEEDBACK_URL = 'http://router/v1/feedback';
+  const cluster = () =>
+    localStorage.setItem(
+      'spock.settings',
+      JSON.stringify({ provider: 'ollama', baseUrl: 'http://router/v1', model: 'auto' }),
+    );
+
+  it('sends a request id to the router and rates the answer, with a note', async () => {
+    cluster();
+    const fetchMock = installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: sseRes([delta('an answer')]),
+      [`POST ${FEEDBACK_URL}`]: jsonRes({ logged: true }),
+    });
+    await renderApp();
+    await sendText('hi');
+    const [[, init]] = callsTo(fetchMock, 'POST', CHAT_URL);
+    const requestId = JSON.parse(init.body).metadata.request_id;
+    expect(requestId).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Bad answer'));
+    await flush();
+    let votes = callsTo(fetchMock, 'POST', FEEDBACK_URL);
+    expect(JSON.parse(votes[0][1].body)).toEqual({ request_id: requestId, rating: 'down' });
+    expect(screen.getByLabelText('Bad answer')).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.change(screen.getByLabelText('Feedback note'), { target: { value: ' too vague ' } });
+    fireEvent.click(screen.getByText('Send'));
+    await flush();
+    votes = callsTo(fetchMock, 'POST', FEEDBACK_URL);
+    expect(JSON.parse(votes[1][1].body)).toEqual({
+      request_id: requestId,
+      rating: 'down',
+      note: 'too vague',
+    });
+    const saved = storedConversations()[0].messages[1];
+    expect(saved).toMatchObject({ requestId, feedback: 'down', feedbackNote: 'too vague' });
+
+    // Changing the vote sends it without the note; the note can be edited.
+    fireEvent.click(screen.getByLabelText('Good answer'));
+    await flush();
+    votes = callsTo(fetchMock, 'POST', FEEDBACK_URL);
+    expect(JSON.parse(votes[2][1].body)).toEqual({ request_id: requestId, rating: 'up' });
+    // A changed vote drops the note; one can be added again.
+    fireEvent.click(screen.getByText('Add a note'));
+    expect(screen.getByLabelText('Feedback note')).toBeInTheDocument();
+  });
+
+  it('rates an earlier answer, keeps a failed send to itself, and skips answers without an id', async () => {
+    cluster();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    saveConversations([
+      conv('c1', 'Chat', [
+        ...exchange('q1', 'first', { requestId: 'r1' }),
+        ...exchange('q2', 'second'),
+      ]),
+    ]);
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${FEEDBACK_URL}`]: () => Promise.reject(new Error('offline')),
+    });
+    await renderApp();
+    fireEvent.click(screen.getByText('Chat'));
+    // Only the first answer has an id; the last (with the actions) has none.
+    expect(screen.getAllByLabelText('Good answer')).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText('Good answer'));
+    await flush();
+    expect(warn).toHaveBeenCalledWith('Feedback not sent:', 'offline');
+    fireEvent.click(screen.getByText('Add a note'));
+    fireEvent.click(screen.getByText('Send'));
+    await flush();
+    expect(storedConversations()[0].messages[1]).toMatchObject({ feedback: 'up' });
+    warn.mockRestore();
   });
 });
 
