@@ -3,6 +3,7 @@ import { S } from '../styles.js';
 import { formatDuration } from '../providers.js';
 import { changedFiles, filesBefore, refence } from '../diffs.js';
 import ChangedFiles from './ChangedFiles.jsx';
+import { isClusterProvider } from '../providers.js';
 
 /** Extracted from App: renders with the App instance's state and handlers. */
 /**
@@ -63,6 +64,23 @@ export function Feedback({ m, onRate }) {
   );
 }
 
+/** Reads the answer aloud through the cluster router, or stops it (cluster-build#19). */
+export function Speak({ speaking, onSpeak }) {
+  const label = speaking ? 'Stop reading' : 'Read aloud';
+  return (
+    <button
+      className="sp-quiet"
+      aria-label={label}
+      aria-pressed={speaking}
+      title={label}
+      style={S.quietBtn}
+      onClick={onSpeak}
+    >
+      {speaking ? '■ Stop' : '🔊'}
+    </button>
+  );
+}
+
 export default function AssistantMessage({ app, m, isLast, index }) {
   const { streaming, elapsed } = app.state;
   const messages = app.activeConv()?.messages || [];
@@ -71,6 +89,13 @@ export default function AssistantMessage({ app, m, isLast, index }) {
   const showLive = m.pending && streaming && isLast;
   const showActions = isLast && !streaming && !!m.content;
   const canRate = !m.pending && !!m.content && !!m.requestId;
+  const canSpeak = !m.pending && !!m.content && isClusterProvider(app.state.settings.provider);
+  const speak = canSpeak && (
+    <Speak
+      speaking={app.state.speakingKey === `${app.state.activeId}:${index}`}
+      onSpeak={() => app.speakAnswer(index)}
+    />
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
@@ -106,9 +131,12 @@ export default function AssistantMessage({ app, m, isLast, index }) {
         onClosePull={app.closePull}
       />
 
-      {canRate && !showActions && (
-        <div style={{ display: 'flex', marginTop: 1 }}>
-          <Feedback m={m} onRate={(rating, note) => app.rateAnswer(index, rating, note)} />
+      {(canRate || canSpeak) && !showActions && (
+        <div style={{ display: 'flex', gap: 16, marginTop: 1, alignItems: 'center' }}>
+          {speak}
+          {canRate && (
+            <Feedback m={m} onRate={(rating, note) => app.rateAnswer(index, rating, note)} />
+          )}
         </div>
       )}
 
@@ -124,6 +152,7 @@ export default function AssistantMessage({ app, m, isLast, index }) {
           >
             Copy
           </button>
+          {speak}
           {canRate && (
             <Feedback m={m} onRate={(rating, note) => app.rateAnswer(index, rating, note)} />
           )}

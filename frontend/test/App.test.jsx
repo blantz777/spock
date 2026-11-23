@@ -1666,6 +1666,79 @@ describe('feedback on answers (spock#12)', () => {
   });
 });
 
+describe('reading answers aloud (cluster-build#19)', () => {
+  const cluster = (provider = 'ollama') =>
+    localStorage.setItem(
+      'spock.settings',
+      JSON.stringify({ provider, baseUrl: 'http://router/v1', model: 'auto' }),
+    );
+  const fakeSpeaker = () => {
+    const pending = [];
+    return {
+      pending,
+      speak: vi.fn(
+        () =>
+          new Promise((resolve, reject) => {
+            pending.push({ resolve, reject });
+          }),
+      ),
+      stop: vi.fn(),
+    };
+  };
+
+  it('reads an answer, stops it, and switches to another', async () => {
+    cluster();
+    saveConversations([conv('c1', 'Chat', [...exchange('q1', 'first'), ...exchange('q2', 'second')])]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    const speaker = fakeSpeaker();
+    await renderApp({ speaker });
+    fireEvent.click(screen.getByText('Chat'));
+    const [first, second] = screen.getAllByLabelText('Read aloud');
+
+    fireEvent.click(first);
+    expect(speaker.speak).toHaveBeenCalledWith(expect.objectContaining({ provider: 'ollama' }), 'first');
+    expect(screen.getByLabelText('Stop reading')).toHaveTextContent('Stop');
+
+    fireEvent.click(screen.getByLabelText('Stop reading'));
+    expect(speaker.stop).toHaveBeenCalled();
+    expect(screen.getAllByLabelText('Read aloud')).toHaveLength(2);
+
+    fireEvent.click(second);
+    expect(speaker.speak).toHaveBeenLastCalledWith(expect.any(Object), 'second');
+    // The first run ending late doesn't clear the second.
+    await act(async () => speaker.pending[0].resolve());
+    expect(screen.getByLabelText('Stop reading')).toBeInTheDocument();
+    await act(async () => speaker.pending[1].resolve());
+    expect(screen.queryByLabelText('Stop reading')).toBeNull();
+  });
+
+  it('logs a failure, ignores an empty answer, and is hidden off the cluster', async () => {
+    cluster();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    saveConversations([conv('c1', 'Chat', exchange('q', 'answer'))]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    const speaker = fakeSpeaker();
+    const { unmount } = await renderApp({ speaker });
+    fireEvent.click(screen.getByText('Chat'));
+    fireEvent.click(screen.getByLabelText('Read aloud'));
+    await act(async () => speaker.pending[0].reject(new Error('HTTP 503')));
+    expect(warn).toHaveBeenCalledWith('Not spoken:', 'HTTP 503');
+    expect(screen.getByLabelText('Read aloud')).toBeInTheDocument();
+    unmount();
+    expect(speaker.stop).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('has no button for another provider', async () => {
+    cluster('openai');
+    saveConversations([conv('c1', 'Chat', exchange('q', 'answer'))]);
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    await renderApp({ speaker: fakeSpeaker() });
+    fireEvent.click(screen.getByText('Chat'));
+    expect(screen.queryByLabelText('Read aloud')).toBeNull();
+  });
+});
+
 describe('message actions', () => {
   it('regenerates the last reply and copies it', async () => {
     const writeText = vi.fn();

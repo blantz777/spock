@@ -40,6 +40,10 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
 - a reasoning effort choice (Default / Low / Medium / High), sent as `reasoning_effort` when set;
   on the cluster it reaches gpt-oss (brainiac, and `auto` when it routes there; Ai-router#5);
 - ↑/↓ prompt history;
+- 🔊 on an answer from the cluster reads it aloud in Spock's voice (cluster-build#19): the
+  page turns the Markdown into sentences (`speech.js`; code blocks are skipped) and posts them a
+  few at a time to the router's `POST /v1/audio/speech`, playing each WAV while the next is made;
+  ■ Stop, or another answer's 🔊, stops it;
 - 👍/👎 on answers from the cluster's router, with an optional note (spock#12): each request
   sends `metadata.request_id`, the router traces what it did (route, models, retrieval, tool), and
   the vote goes to the router's `POST /v1/feedback`, which logs both; the vote and the request id

@@ -26,6 +26,7 @@ import FileViewer from './components/FileViewer.jsx';
 import PullsDialog from './components/PullsDialog.jsx';
 import { closePullRequest } from './pulls.js';
 import ModelChange from './components/ModelChange.jsx';
+import { Speaker } from './speech.js';
 import {
   chatRequest,
   feedbackRequest,
@@ -100,7 +101,11 @@ export default class App extends React.Component {
     clusterBaseUrl: null,
     // The sidebar's search: matches titles and the server's one-line summaries.
     searchQuery: '',
+    // The answer being read aloud (cluster-build#19): "<chat id>:<message index>", or null.
+    speakingKey: null,
   };
+
+  speaker = this.props.speaker || new Speaker();
 
   msgRef = React.createRef();
   inputRef = React.createRef();
@@ -167,6 +172,7 @@ export default class App extends React.Component {
     window.removeEventListener('keydown', this.handleStopKey);
     clearInterval(this.tickTimer);
     if (this.controller) this.controller.abort();
+    this.speaker.stop();
   }
 
   componentDidUpdate(prevProps, prevState) {
@@ -630,6 +636,29 @@ export default class App extends React.Component {
     fetch(...feedbackRequest(this.state.settings, m.requestId, rating, note)).catch((err) =>
       console.warn('Feedback not sent:', err.message),
     );
+  };
+
+  /**
+   * Reads an answer of the active chat aloud through the router (cluster-build#19), or stops it if
+   * it is the one being read. Another answer being read stops first.
+   */
+  speakAnswer = (index) => {
+    const conv = this.activeConv();
+    const m = conv?.messages[index];
+    if (!m?.content) return;
+    const key = `${conv.id}:${index}`;
+    if (this.state.speakingKey === key) {
+      this.speaker.stop();
+      this.setState({ speakingKey: null });
+      return;
+    }
+    this.setState({ speakingKey: key });
+    this.speaker
+      .speak(this.state.settings, m.content)
+      .catch((err) => console.warn('Not spoken:', err.message))
+      .finally(() =>
+        this.setState((st) => (st.speakingKey === key ? { speakingKey: null } : null)),
+      );
   };
 
   // ---------------------------------------------------------------- projects
