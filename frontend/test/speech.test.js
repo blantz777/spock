@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Speaker, speechChunks, speechRequest, speechText } from '../src/speech.js';
+import {
+  SILENCE,
+  Speaker,
+  settledSpeech,
+  speakable,
+  speechChunks,
+  speechRequest,
+  speechText,
+  wantsSpeech,
+} from '../src/speech.js';
 
 describe('speechText', () => {
   it('reads Markdown as plain words', () => {
@@ -120,6 +129,7 @@ describe('Speaker', () => {
     const fetchFn = vi.fn(() => new Promise((r) => (release = r)));
     const speaker = new Speaker({ fetchFn, createAudio });
     const done = speaker.speak(settings, 'One.');
+    await tick();
     speaker.stop();
     release(ok('x'));
     await done;
@@ -158,5 +168,162 @@ describe('Speaker', () => {
     );
     await new Speaker().speak(settings, 'One.');
     expect(fetchMock).toHaveBeenCalledWith('http://r/v1/audio/speech', expect.any(Object));
+  });
+});
+
+describe('wantsSpeech', () => {
+  it.each([
+    'Explain DNS. Read it to me.',
+    'what is a quark? say it out loud',
+    'Tell me aloud what time zones are',
+    'speak the answer please',
+    'Summarize this and read the answer back to me',
+    'read me a short poem about rivers',
+    'Answer out loud: why is the sky blue?',
+    'reply by voice',
+    'Speak it.',
+    'How do I say hello in French? Read it to me.',
+  ])('asks for speech: %s', (prompt) => expect(wantsSpeech(prompt)).toBe(true));
+
+  it.each([
+    'How do I say thank you in French?',
+    'how would you pronounce "quinoa" out loud?',
+    'Explain the read-aloud feature of Safari',
+    'What does "out loud" mean?',
+    'read the file and tell me what it does',
+    'Speak to the design: is it sound?',
+    '',
+    undefined,
+  ])('does not: %s', (prompt) => expect(wantsSpeech(prompt)).toBe(false));
+});
+
+describe('speakable and settledSpeech', () => {
+  it('drops unpaired emphasis marks', () => {
+    expect(speakable('The **router is up')).toBe('The router is up');
+  });
+
+  it('keeps only finished sentences, not a list number or an open code block', () => {
+    expect(settledSpeech('One. Two is being wri')).toBe('One.');
+    expect(settledSpeech('No sentence yet')).toBe('');
+    expect(settledSpeech('Steps:\n1. Open')).toBe('');
+    expect(settledSpeech('Look. Then:\n```js\nlet a = 1. ')).toBe('Look.');
+    expect(settledSpeech('Done.')).toBe('');
+    expect(settledSpeech(undefined)).toBe('');
+  });
+});
+
+describe('Speaker live', () => {
+  const settings = { baseUrl: 'http://r/v1' };
+  let audios;
+  const createAudio = (url) => {
+    const a = { url, play: vi.fn(() => Promise.resolve()), pause: vi.fn() };
+    audios.push(a);
+    return a;
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const inputs = (fetchFn) => fetchFn.mock.calls.map(([, init]) => JSON.parse(init.body).input);
+
+  beforeEach(() => {
+    audios = [];
+    let n = 0;
+    vi.stubGlobal('URL', { createObjectURL: () => `blob:${++n}`, revokeObjectURL: vi.fn() });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('speaks finished sentences as the answer grows, then the rest at the end', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['a']) }));
+    const speaker = new Speaker({ fetchFn, createAudio });
+    const live = speaker.live(settings);
+    live.push('The sky');
+    await tick();
+    expect(fetchFn).not.toHaveBeenCalled();
+    live.push('The sky is blue. It sc');
+    await tick();
+    expect(inputs(fetchFn)).toEqual(['The sky is blue.']);
+    audios[0].onended();
+    live.push('The sky is blue. It scatters light. And');
+    await tick();
+    const done = live.end('The sky is blue. It scatters light. And that is all');
+    await tick();
+    audios[1].onended();
+    await tick();
+    audios[2].onended();
+    await done;
+    expect(inputs(fetchFn)).toEqual(['The sky is blue.', 'It scatters light.', 'And that is all']);
+    expect(speaker.speaking).toBe(false);
+  });
+
+  it('when the settled text changes, goes on from the sentence after the change', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['a']) }));
+    const speaker = new Speaker({ fetchFn, createAudio });
+    const live = speaker.live(settings);
+    live.push('Use the **fast. Then wait. ');
+    await tick();
+    live.push('Use the fast. Then wait. ');
+    live.push('Use the fast route. Then wait. More. ');
+    await tick();
+    audios[0].onended();
+    await tick();
+    audios[1].onended();
+    await live.end();
+    expect(inputs(fetchFn)).toEqual(['Use the fast. Then wait.', 'Then wait. More.']);
+    live.push('ignored after the end. ');
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips a changed text with no sentence end after the change', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['a']) }));
+    const speaker = new Speaker({ fetchFn, createAudio });
+    const live = speaker.live(settings);
+    live.push('Alpha. ');
+    await tick();
+    audios[0].onended();
+    await live.end('Alphabet soup');
+    expect(inputs(fetchFn)).toEqual(['Alpha.']);
+  });
+
+  it('stops while waiting for the next sentence', async () => {
+    const fetchFn = vi.fn();
+    const speaker = new Speaker({ fetchFn, createAudio });
+    const live = speaker.live(settings);
+    expect(speaker.speaking).toBe(true);
+    speaker.stop();
+    await live.done;
+    live.push('Late. ');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('unlocks audio once and plays every piece on that element', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['a']) }));
+    const speaker = new Speaker({ fetchFn, createAudio });
+    speaker.unlock();
+    speaker.unlock();
+    expect(audios).toHaveLength(1);
+    expect(audios[0].url).toBe(SILENCE);
+    const done = speaker.speak(settings, 'One. Two.');
+    await tick();
+    expect(audios[0].src).toBe('blob:1');
+    audios[0].onended();
+    await done;
+    expect(audios).toHaveLength(1);
+    expect(audios[0].onended).toBeNull();
+  });
+
+  it('keeps going without the shared element when it cannot be made or is refused', async () => {
+    const refusing = new Speaker({
+      fetchFn: vi.fn(),
+      createAudio: () => ({ play: () => Promise.reject(new Error('NotAllowedError')) }),
+    });
+    refusing.unlock();
+    await tick();
+    expect(refusing.audio).not.toBeNull();
+    const broken = new Speaker({
+      fetchFn: vi.fn(),
+      createAudio: () => {
+        throw new Error('no Audio');
+      },
+    });
+    broken.unlock();
+    expect(broken.audio).toBeNull();
   });
 });

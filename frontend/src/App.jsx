@@ -26,7 +26,8 @@ import FileViewer from './components/FileViewer.jsx';
 import PullsDialog from './components/PullsDialog.jsx';
 import { closePullRequest } from './pulls.js';
 import ModelChange from './components/ModelChange.jsx';
-import { Speaker } from './speech.js';
+import { Speaker, wantsSpeech } from './speech.js';
+import { Dictation, dictationBlocker, joinWords } from './dictation.js';
 import {
   chatRequest,
   feedbackRequest,
@@ -103,9 +104,15 @@ export default class App extends React.Component {
     searchQuery: '',
     // The answer being read aloud (cluster-build#19): "<chat id>:<message index>", or null.
     speakingKey: null,
+    // Dictation (spock#13): listening, the phrase being heard (shown grey, not yet in the prompt),
+    // and why it stopped or couldn't start.
+    dictating: false,
+    dictationPartial: '',
+    dictationNotice: '',
   };
 
   speaker = this.props.speaker || new Speaker();
+  dictation = this.props.dictation || new Dictation();
 
   msgRef = React.createRef();
   inputRef = React.createRef();
@@ -173,6 +180,7 @@ export default class App extends React.Component {
     clearInterval(this.tickTimer);
     if (this.controller) this.controller.abort();
     this.speaker.stop();
+    this.dictation.cancel();
   }
 
   componentDidUpdate(prevProps, prevState) {
@@ -504,6 +512,11 @@ export default class App extends React.Component {
   };
 
   handleKeyDown = (e) => {
+    if (e.key === 'Escape' && this.state.dictating) {
+      e.preventDefault();
+      this.toggleDictation();
+      return;
+    }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Escape') {
       this.handleHistoryKey(e);
       return;
@@ -642,14 +655,73 @@ export default class App extends React.Component {
    * Reads an answer of the active chat aloud through the router (cluster-build#19), or stops it if
    * it is the one being read. Another answer being read stops first.
    */
+  /**
+   * Speaks the answer about to stream in (spock#14: its prompt asked for that) as its sentences
+   * arrive. Called from the send, a user gesture, so audio is unlocked for the later playback.
+   */
+  speakLive(key) {
+    this.speaker.unlock();
+    this.liveText = '';
+    const live = this.speaker.live(this.state.settings);
+    this.live = live;
+    this.setState({ speakingKey: key });
+    live.done
+      .catch((err) => console.warn('Not spoken:', err.message))
+      .finally(() => {
+        if (this.live === live) this.live = null;
+        this.setState((st) => (st.speakingKey === key ? { speakingKey: null } : null));
+      });
+  }
+
+  /**
+   * The 🎤 button and Esc (spock#13): starts dictating into the prompt at the caret, or stops. A
+   * finished phrase goes into the prompt; the phrase being heard shows grey above it.
+   */
+  toggleDictation = () => {
+    if (this.state.dictating) {
+      this.dictation.stop();
+      return;
+    }
+    const blocker = dictationBlocker(window);
+    if (blocker) {
+      this.setState({ dictationNotice: blocker });
+      return;
+    }
+    const box = this.inputRef.current;
+    this.dictationAt = box ? box.selectionStart : this.state.input.length;
+    this.setState({ dictating: true, dictationPartial: '', dictationNotice: '' });
+    this.dictation.start({
+      onPartial: (text) => this.setState({ dictationPartial: text.trim() }),
+      onFinal: (text) =>
+        this.setState((st) => {
+          const at = Math.min(this.dictationAt, st.input.length);
+          const words = joinWords(st.input.slice(0, at), text);
+          this.dictationAt = at + words.length;
+          return {
+            input: st.input.slice(0, at) + words + st.input.slice(at),
+            dictationPartial: '',
+          };
+        }, () => this.autoGrow()),
+      onError: (message) => this.setState({ dictationNotice: message }),
+      onEnd: () => this.setState({ dictating: false, dictationPartial: '' }),
+    });
+    box?.focus();
+  };
+
+  /** Stops any answer being read aloud: a new prompt does. */
+  stopSpeaking() {
+    this.live = null;
+    this.speaker.stop();
+    if (this.state.speakingKey) this.setState({ speakingKey: null });
+  }
+
   speakAnswer = (index) => {
     const conv = this.activeConv();
     const m = conv?.messages[index];
     if (!m?.content) return;
     const key = `${conv.id}:${index}`;
     if (this.state.speakingKey === key) {
-      this.speaker.stop();
-      this.setState({ speakingKey: null });
+      this.stopSpeaking();
       return;
     }
     this.setState({ speakingKey: key });
@@ -799,6 +871,9 @@ export default class App extends React.Component {
     }
 
     this.recordPrompt(text);
+    this.stopSpeaking();
+    // Sending takes the prompt as it is now; words still being recognized are dropped.
+    if (this.state.dictating) this.dictation.cancel();
     const existing = this.activeConv();
     const conv = existing || {
       id: `c${Date.now()}`,
@@ -828,6 +903,9 @@ export default class App extends React.Component {
     };
 
     this.forceScroll = true;
+    if (wantsSpeech(text) && isClusterProvider(this.state.settings.provider)) {
+      this.speakLive(`${conv.id}:${nextConv.messages.length - 1}`);
+    }
     this.setState(
       (st) => ({
         conversations: [nextConv, ...st.conversations.filter((c) => c.id !== conv.id)],
@@ -927,11 +1005,19 @@ export default class App extends React.Component {
 
   appendDelta(text) {
     this.updateLastMessage((last) => ({ ...last, content: last.content + text }));
+    if (this.live) {
+      this.liveText += text;
+      this.live.push(this.liveText);
+    }
   }
 
   finalize() {
     // The streaming conversation, which may no longer be the selected one.
     const id = this.streamingId;
+    if (this.live) {
+      this.live.end(this.liveText);
+      this.live = null;
+    }
     clearInterval(this.tickTimer);
     this.tickTimer = null;
     const duration = this.streamStart ? (Date.now() - this.streamStart) / 1000 : null;

@@ -44,6 +44,19 @@ The UI behaviour is described in [`frontend/README.md`](frontend/README.md). In 
   page turns the Markdown into sentences (`speech.js`; code blocks are skipped) and posts them a
   few at a time to the router's `POST /v1/audio/speech`, playing each WAV while the next is made;
   ■ Stop, or another answer's 🔊, stops it;
+- a prompt that asks for a spoken answer ("read it to me", "say it out loud", "answer aloud"…)
+  has it read as it streams in, a sentence at a time, with ■ Stop showing meanwhile (spock#14;
+  `wantsSpeech`, `Speaker.live` in `speech.js`). The send unlocks audio (a short silence on the
+  element later pieces reuse), so Safari and iOS play it; a new prompt stops it;
+- 🎤 dictation (spock#13): one press starts, a second press or Esc stops; the phrase being heard
+  shows in grey above the prompt box and each finished phrase goes into the prompt at the caret.
+  Nothing is sent until you send. The page records the microphone at 16 kHz (`dictation.js`, an
+  AudioWorklet) and streams it over the `/api/stt` WebSocket; Spock's server relays it
+  (`speech/DictationRelay`, `spock.stt.url` = `cluster.stt.url`) to stt-serve, Apple's on-device
+  recognizer on defiant's loopback (cluster-build `ops/stt`), so audio and words stay on the LAN.
+  Words appear about a second after they're spoken. `GET /api/stt/health` says whether it's up.
+  **Browsers allow the microphone only on HTTPS pages (or localhost)**, so from another device
+  Spock must be served over HTTPS; on plain HTTP the 🎤 says so;
 - 👍/👎 on answers from the cluster's router, with an optional note (spock#12): each request
   sends `metadata.request_id`, the router traces what it did (route, models, retrieval, tool), and
   the vote goes to the router's `POST /v1/feedback`, which logs both; the vote and the request id

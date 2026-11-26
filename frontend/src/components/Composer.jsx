@@ -76,6 +76,16 @@ export default function Composer({ app }) {
             {fileNotice}
           </div>
         )}
+        {!!app.state.dictationNotice && (
+          <div role="status" style={S.composerNote}>
+            {app.state.dictationNotice}
+          </div>
+        )}
+        {app.state.dictating && (
+          <div aria-live="polite" style={{ ...S.composerNote, color: '#a59a8a', fontStyle: 'italic' }}>
+            🎤 {app.state.dictationPartial || 'Listening…'}
+          </div>
+        )}
 
         <div style={S.composerBar}>
           <button
@@ -134,6 +144,28 @@ export default function Composer({ app }) {
             rows={1}
             style={S.textarea}
           />
+
+          <button
+            className="sp-attach"
+            aria-label={app.state.dictating ? 'Stop dictation' : 'Dictate'}
+            aria-pressed={app.state.dictating}
+            title={app.state.dictating ? 'Stop dictation (Esc)' : 'Dictate (press again to stop)'}
+            onClick={app.toggleDictation}
+            style={{
+              width: 34,
+              height: 34,
+              flex: '0 0 auto',
+              border: 'none',
+              borderRadius: 9,
+              fontSize: 17,
+              lineHeight: 1,
+              alignSelf: 'flex-end',
+              background: app.state.dictating ? '#bd5d3a' : 'none',
+              filter: app.state.dictating ? 'none' : 'grayscale(1)',
+            }}
+          >
+            🎤
+          </button>
 
           {streaming ? (
             <button

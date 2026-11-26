@@ -1739,6 +1739,190 @@ describe('reading answers aloud (cluster-build#19)', () => {
   });
 });
 
+describe('speaking an answer the prompt asks for (spock#14)', () => {
+  const cluster = (provider = 'ollama') =>
+    localStorage.setItem(
+      'spock.settings',
+      JSON.stringify({ provider, baseUrl: 'http://router/v1', model: 'auto' }),
+    );
+  const liveSpeaker = () => {
+    let settle;
+    const done = new Promise((resolve, reject) => (settle = { resolve, reject }));
+    const live = { push: vi.fn(), end: vi.fn(() => done), done };
+    return {
+      settle: () => settle,
+      unlock: vi.fn(),
+      live: vi.fn(() => live),
+      handle: live,
+      speak: vi.fn(() => new Promise(() => {})),
+      stop: vi.fn(),
+    };
+  };
+  // A stream whose chunks the test releases one at a time.
+  const heldStream = () => {
+    const enc = new TextEncoder();
+    const waiting = [];
+    const queued = [];
+    const res = {
+      ok: true,
+      status: 200,
+      body: {
+        getReader: () => ({
+          read: () =>
+            queued.length
+              ? Promise.resolve(queued.shift())
+              : new Promise((resolve) => waiting.push(resolve)),
+        }),
+      },
+    };
+    const give = (item) => (waiting.length ? waiting.shift()(item) : queued.push(item));
+    return {
+      res,
+      send: (text) => give({ done: false, value: enc.encode(text) }),
+      close: () => give({ done: true }),
+    };
+  };
+
+  it('speaks the answer as it streams, shows Stop meanwhile, and Stop ends it', async () => {
+    cluster();
+    const stream = heldStream();
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: () => stream.res,
+    });
+    const speaker = liveSpeaker();
+    await renderApp({ speaker });
+    await sendText('Why is the sky blue? Read it to me.');
+    expect(speaker.unlock).toHaveBeenCalled();
+    expect(speaker.live).toHaveBeenCalledWith(expect.objectContaining({ provider: 'ollama' }));
+
+    await act(async () => stream.send(delta('Light scatters. ')));
+    await flush();
+    expect(speaker.handle.push).toHaveBeenLastCalledWith('Light scatters. ');
+    await act(async () => stream.send(delta('Blue most.')));
+    await flush();
+    expect(speaker.handle.push).toHaveBeenLastCalledWith('Light scatters. Blue most.');
+    expect(screen.getByLabelText('Stop reading')).toBeInTheDocument();
+
+    await act(async () => stream.close());
+    await flush();
+    expect(speaker.handle.end).toHaveBeenCalledWith('Light scatters. Blue most.');
+    fireEvent.click(screen.getByLabelText('Stop reading'));
+    expect(speaker.stop).toHaveBeenCalled();
+    expect(screen.getByLabelText('Read aloud')).toBeInTheDocument();
+    await act(async () => speaker.settle().resolve());
+  });
+
+  it('clears Stop when the speech ends or fails, and a new prompt stops it', async () => {
+    cluster();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: () => sseRes([delta('Done.')]),
+    });
+    const speaker = liveSpeaker();
+    await renderApp({ speaker });
+    await sendText('say it out loud: hello');
+    expect(screen.getByLabelText('Stop reading')).toBeInTheDocument();
+    await act(async () => speaker.settle().reject(new Error('HTTP 503')));
+    await flush();
+    expect(warn).toHaveBeenCalledWith('Not spoken:', 'HTTP 503');
+    expect(screen.queryByLabelText('Stop reading')).toBeNull();
+
+    speaker.stop.mockClear();
+    await sendText('and another question');
+    expect(speaker.stop).toHaveBeenCalled();
+    expect(speaker.live).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('does not speak off the cluster or when the prompt does not ask', async () => {
+    cluster('openai');
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: () => sseRes([delta('Hi.')]),
+    });
+    const speaker = liveSpeaker();
+    await renderApp({ speaker });
+    await sendText('read it to me');
+    expect(speaker.live).not.toHaveBeenCalled();
+  });
+});
+
+describe('dictation (spock#13)', () => {
+  const fakeDictation = () => {
+    const d = { h: null };
+    d.start = vi.fn((h) => {
+      d.h = h;
+    });
+    d.stop = vi.fn(() => d.h.onEnd());
+    d.cancel = vi.fn();
+    return d;
+  };
+  const allowMic = () => {
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia: vi.fn() } });
+    vi.stubGlobal('AudioWorkletNode', function AudioWorkletNode() {});
+  };
+  afterEach(() => {
+    Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
+  });
+
+  it('puts finished phrases into the prompt at the caret and shows the one being heard', async () => {
+    allowMic();
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    const dictation = fakeDictation();
+    await renderApp({ dictation });
+    type('Hello  there');
+    composer().setSelectionRange(5, 5);
+    fireEvent.click(screen.getByLabelText('Dictate'));
+    expect(dictation.start).toHaveBeenCalled();
+    expect(screen.getByText(/Listening…/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Stop dictation')).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => dictation.h.onPartial(' big '));
+    expect(screen.getByText('🎤 big')).toBeInTheDocument();
+    act(() => dictation.h.onFinal('big wide'));
+    expect(composer().value).toBe('Hello big wide  there');
+    act(() => dictation.h.onFinal('world'));
+    expect(composer().value).toBe('Hello big wide world  there');
+
+    fireEvent.click(screen.getByLabelText('Stop dictation'));
+    expect(dictation.stop).toHaveBeenCalled();
+    expect(screen.queryByText(/Listening…/)).toBeNull();
+    expect(screen.getByLabelText('Dictate')).toBeInTheDocument();
+  });
+
+  it('Esc stops it, an error is shown, and sending drops words still to come', async () => {
+    allowMic();
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: () => sseRes([delta('ok')]),
+    });
+    const dictation = fakeDictation();
+    await renderApp({ dictation });
+    fireEvent.click(screen.getByLabelText('Dictate'));
+    fireEvent.keyDown(composer(), { key: 'Escape' });
+    expect(dictation.stop).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByLabelText('Dictate'));
+    act(() => dictation.h.onError('The microphone was not allowed.'));
+    expect(screen.getByText('The microphone was not allowed.')).toBeInTheDocument();
+    act(() => dictation.h.onFinal('send this'));
+    await sendText(composer().value);
+    expect(dictation.cancel).toHaveBeenCalled();
+  });
+
+  it('explains why it cannot start on an insecure page', async () => {
+    installFetch({ '/api/conversations': () => Promise.reject(new Error('down')) });
+    const dictation = fakeDictation();
+    await renderApp({ dictation });
+    fireEvent.click(screen.getByLabelText('Dictate'));
+    expect(dictation.start).not.toHaveBeenCalled();
+    expect(screen.getByText(/HTTPS/)).toBeInTheDocument();
+  });
+});
+
 describe('message actions', () => {
   it('regenerates the last reply and copies it', async () => {
     const writeText = vi.fn();

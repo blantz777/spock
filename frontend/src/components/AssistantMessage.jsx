@@ -89,13 +89,11 @@ export default function AssistantMessage({ app, m, isLast, index }) {
   const showLive = m.pending && streaming && isLast;
   const showActions = isLast && !streaming && !!m.content;
   const canRate = !m.pending && !!m.content && !!m.requestId;
-  const canSpeak = !m.pending && !!m.content && isClusterProvider(app.state.settings.provider);
-  const speak = canSpeak && (
-    <Speak
-      speaking={app.state.speakingKey === `${app.state.activeId}:${index}`}
-      onSpeak={() => app.speakAnswer(index)}
-    />
-  );
+  const speaking = app.state.speakingKey === `${app.state.activeId}:${index}`;
+  // While an answer asked to be spoken streams in, ■ Stop shows already (spock#14).
+  const canSpeak =
+    (!m.pending || speaking) && !!m.content && isClusterProvider(app.state.settings.provider);
+  const speak = canSpeak && <Speak speaking={speaking} onSpeak={() => app.speakAnswer(index)} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
