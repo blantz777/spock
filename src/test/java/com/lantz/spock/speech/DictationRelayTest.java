@@ -157,10 +157,10 @@ class DictationRelayTest {
     final DictationRelay relay = relay();
     assertThat(relay.reachable()).isTrue();
     verify(upstream).abort();
-    final var up = new DictationConfig(relay).health();
+    final var up = new DictationConfig(relay, "", null).health();
     assertThat(up.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(up.getBody()).containsEntry("up", true).containsEntry("enabled", true);
-    final var down = new DictationConfig(new DictationRelay("", (uri, l) -> null)).health();
+    final var down = new DictationConfig(new DictationRelay("", (uri, l) -> null), "", "").health();
     assertThat(down.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
   }
 
