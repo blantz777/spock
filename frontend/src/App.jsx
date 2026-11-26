@@ -1,33 +1,44 @@
-import React from 'react';
-import hljs from 'highlight.js';
+import React from "react";
+import hljs from "highlight.js";
 import {
   PRESETS,
   DEFAULT_SETTINGS,
   formatUsage,
   isClusterProvider,
   presetBaseUrl,
-} from './providers.js';
-import { STORAGE_KEYS, readJson, readString, writeJson, writeString } from './storage.js';
-import { appendPrompt, historyEntries, historyStep, sanitizeHistory } from './promptHistory.js';
-import { markdownToHtml } from './markdown.js';
-import { S } from './styles.js';
-import { MAX_FILE_BYTES, formatSize, isText } from './attachments.js';
-import Sidebar from './components/Sidebar.jsx';
-import EmptyState from './components/EmptyState.jsx';
-import UserMessage from './components/UserMessage.jsx';
-import AssistantMessage from './components/AssistantMessage.jsx';
-import Composer from './components/Composer.jsx';
-import ModelMenu from './components/ModelMenu.jsx';
-import DeleteConfirm from './components/DeleteConfirm.jsx';
-import Settings from './components/Settings.jsx';
-import ProjectMenu from './components/ProjectMenu.jsx';
-import RepoPicker from './components/RepoPicker.jsx';
-import FileViewer from './components/FileViewer.jsx';
-import PullsDialog from './components/PullsDialog.jsx';
-import { closePullRequest } from './pulls.js';
-import ModelChange from './components/ModelChange.jsx';
-import { Speaker, wantsSpeech } from './speech.js';
-import { Dictation, dictationBlocker, joinWords } from './dictation.js';
+} from "./providers.js";
+import {
+  STORAGE_KEYS,
+  readJson,
+  readString,
+  writeJson,
+  writeString,
+} from "./storage.js";
+import {
+  appendPrompt,
+  historyEntries,
+  historyStep,
+  sanitizeHistory,
+} from "./promptHistory.js";
+import { markdownToHtml } from "./markdown.js";
+import { S } from "./styles.js";
+import { MAX_FILE_BYTES, formatSize, isText } from "./attachments.js";
+import Sidebar from "./components/Sidebar.jsx";
+import EmptyState from "./components/EmptyState.jsx";
+import UserMessage from "./components/UserMessage.jsx";
+import AssistantMessage from "./components/AssistantMessage.jsx";
+import Composer from "./components/Composer.jsx";
+import ModelMenu from "./components/ModelMenu.jsx";
+import DeleteConfirm from "./components/DeleteConfirm.jsx";
+import Settings from "./components/Settings.jsx";
+import ProjectMenu from "./components/ProjectMenu.jsx";
+import RepoPicker from "./components/RepoPicker.jsx";
+import FileViewer from "./components/FileViewer.jsx";
+import PullsDialog from "./components/PullsDialog.jsx";
+import { closePullRequest } from "./pulls.js";
+import ModelChange from "./components/ModelChange.jsx";
+import { Speaker, wantsSpeech } from "./speech.js";
+import { Dictation, dictationBlocker, joinWords } from "./dictation.js";
 import {
   chatRequest,
   feedbackRequest,
@@ -54,14 +65,13 @@ import {
   TITLES_PATH,
   titleSource,
   titleFrom,
-} from './chatApi.js';
+} from "./chatApi.js";
 
 const MOBILE_BREAKPOINT = 820;
 
-
 export default class App extends React.Component {
   static defaultProps = {
-    systemPrompt: '',
+    systemPrompt: "",
     temperature: 0.7,
     enterToSend: true,
   };
@@ -69,10 +79,10 @@ export default class App extends React.Component {
   state = {
     conversations: [],
     activeId: null,
-    input: '',
+    input: "",
     draftImages: [],
     draftFiles: [],
-    fileNotice: '',
+    fileNotice: "",
     // Project workspaces: the project for a chat not started yet, and the two pickers.
     draftProject: null,
     viewingFile: null, // { path, content, blob? } shown read-only
@@ -87,28 +97,29 @@ export default class App extends React.Component {
     settings: { ...DEFAULT_SETTINGS },
     models: [],
     modelsLoading: false,
-    modelsError: '',
+    modelsError: "",
     usage: null,
     isMobile: false,
     sidebarOpen: false,
     sidebarCollapsed: false,
     editingIndex: -1,
-    editText: '',
+    editText: "",
     editingConvId: null,
-    editingTitleText: '',
+    editingTitleText: "",
     pendingDelete: null,
     elapsed: 0,
     // The cluster router's chat URL from /api/config, used by the Cluster and Custom presets.
     clusterBaseUrl: null,
     // The sidebar's search: matches titles and the server's one-line summaries.
-    searchQuery: '',
+    searchQuery: "",
     // The answer being read aloud (cluster-build#19): "<chat id>:<message index>", or null.
     speakingKey: null,
     // Dictation (spock#13): listening, the phrase being heard (shown grey, not yet in the prompt),
     // and why it stopped or couldn't start.
     dictating: false,
-    dictationPartial: '',
-    dictationNotice: '',
+    dictationPartial: "",
+    dictationNotice: "",
+    speechNotice: "",
   };
 
   speaker = this.props.speaker || new Speaker();
@@ -124,7 +135,7 @@ export default class App extends React.Component {
   promptHistory = [];
   historyList = [];
   historyIndex = -1;
-  historyDraft = '';
+  historyDraft = "";
 
   // ---------------------------------------------------------------- lifecycle
 
@@ -132,14 +143,19 @@ export default class App extends React.Component {
   // the cluster presets follow the cluster file. With no saved settings yet, start on the cluster
   // router with model "auto" rather than on a cloud provider that needs a key.
   loadClusterConfig() {
-    return fetch('/api/config')
+    return fetch("/api/config")
       .then((res) => (res.ok ? res.json() : null))
       .then((cfg) => {
         if (!cfg || !cfg.chatBaseUrl) return;
         this.setState({ clusterBaseUrl: cfg.chatBaseUrl });
         if (!this.hasSavedSettings) {
           this.setState((st) => ({
-            settings: { ...st.settings, provider: 'ollama', baseUrl: cfg.chatBaseUrl, model: 'auto' },
+            settings: {
+              ...st.settings,
+              provider: "ollama",
+              baseUrl: cfg.chatBaseUrl,
+              model: "auto",
+            },
           }));
         }
       })
@@ -154,10 +170,12 @@ export default class App extends React.Component {
     const savedSettings = readJson(STORAGE_KEYS.settings);
     if (savedSettings && savedSettings.baseUrl) {
       this.hasSavedSettings = true;
-      this.setState((st) => ({ settings: { ...st.settings, ...savedSettings } }));
+      this.setState((st) => ({
+        settings: { ...st.settings, ...savedSettings },
+      }));
     }
     this.loadClusterConfig();
-    if (readString(STORAGE_KEYS.sidebarCollapsed) === 'true') {
+    if (readString(STORAGE_KEYS.sidebarCollapsed) === "true") {
       this.setState({ sidebarCollapsed: true });
     }
     this.promptHistory = sanitizeHistory(readJson(STORAGE_KEYS.promptHistory));
@@ -170,13 +188,13 @@ export default class App extends React.Component {
     // offline-friendly cache for instant first paint.
     this.loadConversationsRemote();
     this.handleResize();
-    window.addEventListener('keydown', this.handleStopKey);
-    window.addEventListener('resize', this.handleResize);
+    window.addEventListener("keydown", this.handleStopKey);
+    window.addEventListener("resize", this.handleResize);
   }
 
   componentWillUnmount() {
-    window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('keydown', this.handleStopKey);
+    window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("keydown", this.handleStopKey);
     clearInterval(this.tickTimer);
     if (this.controller) this.controller.abort();
     this.speaker.stop();
@@ -187,18 +205,20 @@ export default class App extends React.Component {
     const el = this.msgRef.current;
     if (el) {
       const shouldStick =
-        this.state.streaming || prevState.activeId !== this.state.activeId || this.forceScroll;
+        this.state.streaming ||
+        prevState.activeId !== this.state.activeId ||
+        this.forceScroll;
       if (shouldStick) {
         el.scrollTop = el.scrollHeight;
         this.forceScroll = false;
       }
-      el.querySelectorAll('pre code:not([data-hl])').forEach((block) => {
+      el.querySelectorAll("pre code:not([data-hl])").forEach((block) => {
         try {
           hljs.highlightElement(block);
         } catch {
           /* unknown language — leave unhighlighted */
         }
-        block.setAttribute('data-hl', '1');
+        block.setAttribute("data-hl", "1");
       });
     }
     this.autoGrow();
@@ -212,13 +232,14 @@ export default class App extends React.Component {
   autoGrow() {
     const t = this.inputRef.current;
     if (!t) return;
-    t.style.height = 'auto';
+    t.style.height = "auto";
     t.style.height = `${Math.min(t.scrollHeight, 200)}px`;
   }
 
   // ------------------------------------------------------------------ helpers
 
-  persistConversations = () => writeJson(STORAGE_KEYS.conversations, this.state.conversations);
+  persistConversations = () =>
+    writeJson(STORAGE_KEYS.conversations, this.state.conversations);
 
   persistSettings(settings) {
     writeJson(STORAGE_KEYS.settings, settings);
@@ -234,7 +255,7 @@ export default class App extends React.Component {
 
   async loadConversationsRemote() {
     try {
-      const res = await fetch('/api/conversations');
+      const res = await fetch("/api/conversations");
       if (!res.ok) return;
       const remote = fromRemoteConversations(await res.json());
       if (!remote) return;
@@ -248,7 +269,12 @@ export default class App extends React.Component {
           // Upload what the server doesn't have yet, except the one a reply is streaming into
           // (its finalize saves it).
           localOnly = conversations
-            .filter((c) => !remoteIds.has(c.id) && c.messages.length && c.id !== this.streamingId)
+            .filter(
+              (c) =>
+                !remoteIds.has(c.id) &&
+                c.messages.length &&
+                c.id !== this.streamingId,
+            )
             .map((c) => c.id);
           return { conversations };
         },
@@ -267,8 +293,8 @@ export default class App extends React.Component {
     const conv = this.state.conversations.find((c) => c.id === id);
     if (!conv) return;
     fetch(conversationPath(conv.id), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(conversationBody(conv)),
     }).catch(() => {
       /* best-effort */
@@ -276,15 +302,15 @@ export default class App extends React.Component {
   }
 
   deleteConversationRemote(id) {
-    fetch(conversationPath(id), { method: 'DELETE' }).catch(() => {
+    fetch(conversationPath(id), { method: "DELETE" }).catch(() => {
       /* best-effort */
     });
   }
 
   renameConversationRemote(id, title) {
     fetch(conversationPath(id), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title }),
     }).catch(() => {
       /* best-effort */
@@ -306,7 +332,10 @@ export default class App extends React.Component {
 
   renderMarkdown(content) {
     return (
-      <div className="spock-md" dangerouslySetInnerHTML={{ __html: markdownToHtml(content) }} />
+      <div
+        className="spock-md"
+        dangerouslySetInnerHTML={{ __html: markdownToHtml(content) }}
+      />
     );
   }
 
@@ -341,7 +370,11 @@ export default class App extends React.Component {
   applyConversationModel() {
     const want = conversationModel(this.activeConv());
     const { settings } = this.state;
-    if (!want || (want.model === settings.model && (!want.provider || want.provider === settings.provider))) {
+    if (
+      !want ||
+      (want.model === settings.model &&
+        (!want.provider || want.provider === settings.provider))
+    ) {
       this.setState({ modelNotice: null });
       return;
     }
@@ -383,7 +416,9 @@ export default class App extends React.Component {
       const settings = {
         ...this.state.settings,
         provider,
-        baseUrl: presetBaseUrl(provider, this.state.clusterBaseUrl) || this.state.settings.baseUrl,
+        baseUrl:
+          presetBaseUrl(provider, this.state.clusterBaseUrl) ||
+          this.state.settings.baseUrl,
         model,
       };
       this.setState({ settings, modelNotice: null, models: [] });
@@ -438,7 +473,8 @@ export default class App extends React.Component {
     if (!pending) return;
     const { id } = pending;
     // Deleting the conversation a reply is streaming into stops that request too.
-    if (this.state.streaming && this.streamingId === id) this.controller?.abort();
+    if (this.state.streaming && this.streamingId === id)
+      this.controller?.abort();
     this.setState(
       (st) => ({
         conversations: st.conversations.filter((c) => c.id !== id),
@@ -454,10 +490,11 @@ export default class App extends React.Component {
 
   startRenameConv = (id, currentTitle, e) => {
     e.stopPropagation();
-    this.setState({ editingConvId: id, editingTitleText: currentTitle || '' });
+    this.setState({ editingConvId: id, editingTitleText: currentTitle || "" });
   };
 
-  cancelRenameConv = () => this.setState({ editingConvId: null, editingTitleText: '' });
+  cancelRenameConv = () =>
+    this.setState({ editingConvId: null, editingTitleText: "" });
 
   commitRenameConv = () => {
     const id = this.state.editingConvId;
@@ -473,7 +510,7 @@ export default class App extends React.Component {
           c.id === id ? { ...c, title, updatedAt: Date.now() } : c,
         ),
         editingConvId: null,
-        editingTitleText: '',
+        editingTitleText: "",
       }),
       () => {
         this.persistConversations();
@@ -503,25 +540,28 @@ export default class App extends React.Component {
    */
   handleStopKey = (e) => {
     if (!this.state.streaming) return;
-    const escape = e.key === 'Escape' && !this.overlayOpen();
+    const escape = e.key === "Escape" && !this.overlayOpen();
     const ctrlC =
-      e.ctrlKey && !e.metaKey && (e.key === 'c' || e.key === 'C') && !window.getSelection()?.toString();
+      e.ctrlKey &&
+      !e.metaKey &&
+      (e.key === "c" || e.key === "C") &&
+      !window.getSelection()?.toString();
     if (!escape && !ctrlC) return;
     e.preventDefault();
     this.stop();
   };
 
   handleKeyDown = (e) => {
-    if (e.key === 'Escape' && this.state.dictating) {
+    if (e.key === "Escape" && this.state.dictating) {
       e.preventDefault();
       this.toggleDictation();
       return;
     }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Escape') {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Escape") {
       this.handleHistoryKey(e);
       return;
     }
-    if (e.key !== 'Enter') return;
+    if (e.key !== "Enter") return;
     const sendsOnEnter = this.props.enterToSend !== false;
     if (sendsOnEnter && !e.shiftKey) {
       e.preventDefault();
@@ -539,10 +579,18 @@ export default class App extends React.Component {
    * edited before sending; editing it ends browsing.
    */
   handleHistoryKey = (e) => {
-    if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return;
+    if (
+      e.shiftKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.nativeEvent.isComposing
+    )
+      return;
     const t = e.currentTarget;
     const browsing = this.historyIndex !== -1;
-    if (!browsing) this.historyList = historyEntries(this.promptHistory, this.activeConv());
+    if (!browsing)
+      this.historyList = historyEntries(this.promptHistory, this.activeConv());
     const history = this.historyList;
     const next = historyStep({
       key: e.key,
@@ -568,7 +616,7 @@ export default class App extends React.Component {
   /** Adds a sent prompt to the arrow-key history (skipping an immediate repeat) and saves it. */
   recordPrompt(text) {
     this.historyIndex = -1;
-    this.historyDraft = '';
+    this.historyDraft = "";
     const updated = appendPrompt(this.promptHistory, text);
     if (!updated) return;
     this.promptHistory = updated;
@@ -577,13 +625,16 @@ export default class App extends React.Component {
 
   // Images are sent as image parts; anything else is read as text and sent as a fenced block.
   handleFiles = (e) => {
-    this.setState({ fileNotice: '' });
+    this.setState({ fileNotice: "" });
     [...e.target.files].forEach((file) => {
       const reader = new FileReader();
-      if (file.type.startsWith('image/')) {
+      if (file.type.startsWith("image/")) {
         reader.onload = () =>
           this.setState((st) => ({
-            draftImages: [...st.draftImages, { name: file.name, url: reader.result }],
+            draftImages: [
+              ...st.draftImages,
+              { name: file.name, url: reader.result },
+            ],
           }));
         reader.readAsDataURL(file);
         return;
@@ -597,7 +648,9 @@ export default class App extends React.Component {
       reader.onload = () => {
         const content = String(reader.result);
         if (!isText(content)) {
-          this.setState({ fileNotice: `${file.name} looks like a binary file, so it wasn't attached.` });
+          this.setState({
+            fileNotice: `${file.name} looks like a binary file, so it wasn't attached.`,
+          });
           return;
         }
         this.setState((st) => ({
@@ -609,16 +662,24 @@ export default class App extends React.Component {
       };
       reader.readAsText(file);
     });
-    e.target.value = '';
+    e.target.value = "";
   };
 
   removeDraftImage = (index) =>
-    this.setState((st) => ({ draftImages: st.draftImages.filter((_, i) => i !== index) }));
+    this.setState((st) => ({
+      draftImages: st.draftImages.filter((_, i) => i !== index),
+    }));
 
   /** A reply about to stream, recording the model and provider it was asked of. */
   pendingReply() {
     const { model, provider } = this.state.settings;
-    const reply = { role: 'assistant', content: '', pending: true, model, provider };
+    const reply = {
+      role: "assistant",
+      content: "",
+      pending: true,
+      model,
+      provider,
+    };
     // The router ties feedback on the answer to this id (spock#12); other providers have no use.
     if (isClusterProvider(provider)) reply.requestId = newRequestId();
     return reply;
@@ -628,7 +689,7 @@ export default class App extends React.Component {
    * Records a thumbs up or down (and a note) on an answer of the active chat, and sends it to the
    * router's feedback log. A failed send only logs: the vote is kept with the chat either way.
    */
-  rateAnswer = (index, rating, note = '') => {
+  rateAnswer = (index, rating, note = "") => {
     const conv = this.activeConv();
     const m = conv?.messages[index];
     if (!m?.requestId) return;
@@ -637,7 +698,11 @@ export default class App extends React.Component {
         conversations: st.conversations.map((c) => {
           if (c.id !== conv.id) return c;
           const messages = [...c.messages];
-          messages[index] = { ...messages[index], feedback: rating, feedbackNote: note || undefined };
+          messages[index] = {
+            ...messages[index],
+            feedback: rating,
+            feedbackNote: note || undefined,
+          };
           return { ...c, messages };
         }),
       }),
@@ -646,9 +711,9 @@ export default class App extends React.Component {
         this.syncConversationRemote(conv.id);
       },
     );
-    fetch(...feedbackRequest(this.state.settings, m.requestId, rating, note)).catch((err) =>
-      console.warn('Feedback not sent:', err.message),
-    );
+    fetch(
+      ...feedbackRequest(this.state.settings, m.requestId, rating, note),
+    ).catch((err) => console.warn("Feedback not sent:", err.message));
   };
 
   /**
@@ -661,15 +726,17 @@ export default class App extends React.Component {
    */
   speakLive(key) {
     this.speaker.unlock();
-    this.liveText = '';
+    this.liveText = "";
     const live = this.speaker.live(this.state.settings);
     this.live = live;
-    this.setState({ speakingKey: key });
+    this.setState({ speakingKey: key, speechNotice: "" });
     live.done
-      .catch((err) => console.warn('Not spoken:', err.message))
+      .catch((err) => this.speechFailed(err))
       .finally(() => {
         if (this.live === live) this.live = null;
-        this.setState((st) => (st.speakingKey === key ? { speakingKey: null } : null));
+        this.setState((st) =>
+          st.speakingKey === key ? { speakingKey: null } : null,
+        );
       });
   }
 
@@ -689,24 +756,37 @@ export default class App extends React.Component {
     }
     const box = this.inputRef.current;
     this.dictationAt = box ? box.selectionStart : this.state.input.length;
-    this.setState({ dictating: true, dictationPartial: '', dictationNotice: '' });
+    this.setState({
+      dictating: true,
+      dictationPartial: "",
+      dictationNotice: "",
+    });
     this.dictation.start({
       onPartial: (text) => this.setState({ dictationPartial: text.trim() }),
       onFinal: (text) =>
-        this.setState((st) => {
-          const at = Math.min(this.dictationAt, st.input.length);
-          const words = joinWords(st.input.slice(0, at), text);
-          this.dictationAt = at + words.length;
-          return {
-            input: st.input.slice(0, at) + words + st.input.slice(at),
-            dictationPartial: '',
-          };
-        }, () => this.autoGrow()),
+        this.setState(
+          (st) => {
+            const at = Math.min(this.dictationAt, st.input.length);
+            const words = joinWords(st.input.slice(0, at), text);
+            this.dictationAt = at + words.length;
+            return {
+              input: st.input.slice(0, at) + words + st.input.slice(at),
+              dictationPartial: "",
+            };
+          },
+          () => this.autoGrow(),
+        ),
       onError: (message) => this.setState({ dictationNotice: message }),
-      onEnd: () => this.setState({ dictating: false, dictationPartial: '' }),
+      onEnd: () => this.setState({ dictating: false, dictationPartial: "" }),
     });
     box?.focus();
   };
+
+  /** Reading aloud failed part way: say so under the prompt (a phone shows no console). */
+  speechFailed(err) {
+    console.warn("Not spoken:", err.message);
+    this.setState({ speechNotice: `Reading aloud stopped: ${err.message}` });
+  }
 
   /** Stops any answer being read aloud: a new prompt does. */
   stopSpeaking() {
@@ -724,12 +804,16 @@ export default class App extends React.Component {
       this.stopSpeaking();
       return;
     }
-    this.setState({ speakingKey: key });
+    // The tap is a gesture: unlock audio for the pieces played after it (Safari, iOS).
+    this.speaker.unlock();
+    this.setState({ speakingKey: key, speechNotice: "" });
     this.speaker
       .speak(this.state.settings, m.content)
-      .catch((err) => console.warn('Not spoken:', err.message))
+      .catch((err) => this.speechFailed(err))
       .finally(() =>
-        this.setState((st) => (st.speakingKey === key ? { speakingKey: null } : null)),
+        this.setState((st) =>
+          st.speakingKey === key ? { speakingKey: null } : null,
+        ),
       );
   };
 
@@ -746,17 +830,22 @@ export default class App extends React.Component {
     this.setState({
       projectMenu: {
         repos: null,
-        repo: project?.repo || '',
-        branch: project?.branch || 'master',
-        error: '',
+        repo: project?.repo || "",
+        branch: project?.branch || "master",
+        error: "",
       },
     });
     try {
       const { repos } = await repoJson(await fetch(REPOS_PATH));
-      this.setState((st) => st.projectMenu && { projectMenu: { ...st.projectMenu, repos } });
+      this.setState(
+        (st) => st.projectMenu && { projectMenu: { ...st.projectMenu, repos } },
+      );
     } catch (err) {
       this.setState(
-        (st) => st.projectMenu && { projectMenu: { ...st.projectMenu, repos: [], error: err.message } },
+        (st) =>
+          st.projectMenu && {
+            projectMenu: { ...st.projectMenu, repos: [], error: err.message },
+          },
       );
     }
   };
@@ -764,12 +853,15 @@ export default class App extends React.Component {
   closeProjectMenu = () => this.setState({ projectMenu: null });
 
   setProjectField = (key) => (e) =>
-    this.setState((st) => ({ projectMenu: { ...st.projectMenu, [key]: e.target.value } }));
+    this.setState((st) => ({
+      projectMenu: { ...st.projectMenu, [key]: e.target.value },
+    }));
 
   /** Applies the menu's repo and branch (or none) to the active chat, or to the next new one. */
   applyProject = (clear = false) => {
     const { repo, branch } = this.state.projectMenu;
-    const project = clear || !repo ? null : { repo, branch: branch.trim() || 'master' };
+    const project =
+      clear || !repo ? null : { repo, branch: branch.trim() || "master" };
     const conv = this.activeConv();
     if (!conv) {
       this.setState({ draftProject: project, projectMenu: null });
@@ -792,16 +884,29 @@ export default class App extends React.Component {
   openRepoPicker = async () => {
     const project = this.currentProject();
     if (!project) return;
-    this.setState({ repoPicker: { files: [], filter: '', loading: true, error: '' } });
+    this.setState({
+      repoPicker: { files: [], filter: "", loading: true, error: "" },
+    });
     try {
-      const { files, truncated } = await repoJson(await fetch(repoFilesPath(project)));
+      const { files, truncated } = await repoJson(
+        await fetch(repoFilesPath(project)),
+      );
       this.setState(
-        (st) => st.repoPicker && { repoPicker: { ...st.repoPicker, files, truncated, loading: false } },
+        (st) =>
+          st.repoPicker && {
+            repoPicker: { ...st.repoPicker, files, truncated, loading: false },
+          },
       );
     } catch (err) {
       this.setState(
         (st) =>
-          st.repoPicker && { repoPicker: { ...st.repoPicker, loading: false, error: err.message } },
+          st.repoPicker && {
+            repoPicker: {
+              ...st.repoPicker,
+              loading: false,
+              error: err.message,
+            },
+          },
       );
     }
   };
@@ -809,16 +914,25 @@ export default class App extends React.Component {
   closeRepoPicker = () => this.setState({ repoPicker: null });
 
   setRepoFilter = (e) =>
-    this.setState((st) => ({ repoPicker: { ...st.repoPicker, filter: e.target.value, error: '' } }));
+    this.setState((st) => ({
+      repoPicker: { ...st.repoPicker, filter: e.target.value, error: "" },
+    }));
 
   /** Reads a file of the project's branch and attaches it, keeping its blob id for an apply. */
   attachRepoFile = async (path) => {
     const project = this.currentProject();
-    this.setState((st) => ({ repoPicker: { ...st.repoPicker, loading: true, error: '' } }));
+    this.setState((st) => ({
+      repoPicker: { ...st.repoPicker, loading: true, error: "" },
+    }));
     try {
-      const { content, blob } = await repoJson(await fetch(repoFilePath(project, path)));
+      const { content, blob } = await repoJson(
+        await fetch(repoFilePath(project, path)),
+      );
       this.setState((st) => ({
-        draftFiles: [...st.draftFiles.filter((f) => f.path !== path), { path, content, blob }],
+        draftFiles: [
+          ...st.draftFiles.filter((f) => f.path !== path),
+          { path, content, blob },
+        ],
         repoPicker: null,
       }));
     } catch (err) {
@@ -834,20 +948,29 @@ export default class App extends React.Component {
    */
   applyChanges = async (files) => {
     const conv = this.activeConv();
-    const message = `Apply change from Spock: ${conv?.title || 'chat'}`.slice(0, 120);
-    return repoJson(await fetch(...applyRequest(this.currentProject(), files, message)));
+    const message = `Apply change from Spock: ${conv?.title || "chat"}`.slice(
+      0,
+      120,
+    );
+    return repoJson(
+      await fetch(...applyRequest(this.currentProject(), files, message)),
+    );
   };
 
   /** Closes the pull request an apply opened, unmerged. Resolves to {closed}; rejects on error. */
   closePull = async (number) =>
-    repoJson(await fetch(...closePullRequest(this.currentProject().repo, number)));
+    repoJson(
+      await fetch(...closePullRequest(this.currentProject().repo, number)),
+    );
 
   viewFile = (file) => this.setState({ viewingFile: file });
 
   closeFileViewer = () => this.setState({ viewingFile: null });
 
   removeDraftFile = (index) =>
-    this.setState((st) => ({ draftFiles: st.draftFiles.filter((_, i) => i !== index) }));
+    this.setState((st) => ({
+      draftFiles: st.draftFiles.filter((_, i) => i !== index),
+    }));
 
   useSuggestion = (text) =>
     this.setState({ input: text }, () => {
@@ -857,10 +980,21 @@ export default class App extends React.Component {
 
   // ---------------------------------------------------------------- streaming
 
-  send = () => {
+  /** The 🔊 send button: sends, and reads the answer aloud as it arrives. */
+  sendSpoken = () => this.send({ speak: true });
+
+  /**
+   * Sends the prompt. {@code speak} (the speak-and-send button) reads the answer aloud as it
+   * streams in, as a prompt asking for that ("read it to me") does; a click event is ignored.
+   */
+  send = (options) => {
+    const speak = options?.speak === true;
     const text = this.state.input.trim();
     const { draftImages, draftFiles } = this.state;
-    if ((!text && draftImages.length === 0 && draftFiles.length === 0) || this.state.streaming) {
+    if (
+      (!text && draftImages.length === 0 && draftFiles.length === 0) ||
+      this.state.streaming
+    ) {
       return;
     }
 
@@ -877,7 +1011,7 @@ export default class App extends React.Component {
     const existing = this.activeConv();
     const conv = existing || {
       id: `c${Date.now()}`,
-      title: '',
+      title: "",
       messages: [],
       ...(this.state.draftProject ? { project: this.state.draftProject } : {}),
     };
@@ -886,14 +1020,14 @@ export default class App extends React.Component {
       // A first message titles the chat; without text, the first file's name or "Image".
       title:
         conv.messages.length === 0
-          ? (text || draftFiles[0]?.path || 'Image').slice(0, 44)
+          ? (text || draftFiles[0]?.path || "Image").slice(0, 44)
           : conv.title,
       updatedAt: Date.now(),
       modelChoice: this.currentModelChoice(),
       messages: [
         ...conv.messages,
         {
-          role: 'user',
+          role: "user",
           content: text,
           images: draftImages.map((i) => i.url),
           files: draftFiles,
@@ -903,17 +1037,23 @@ export default class App extends React.Component {
     };
 
     this.forceScroll = true;
-    if (wantsSpeech(text) && isClusterProvider(this.state.settings.provider)) {
+    if (
+      (speak || wantsSpeech(text)) &&
+      isClusterProvider(this.state.settings.provider)
+    ) {
       this.speakLive(`${conv.id}:${nextConv.messages.length - 1}`);
     }
     this.setState(
       (st) => ({
-        conversations: [nextConv, ...st.conversations.filter((c) => c.id !== conv.id)],
+        conversations: [
+          nextConv,
+          ...st.conversations.filter((c) => c.id !== conv.id),
+        ],
         activeId: conv.id,
-        input: '',
+        input: "",
         draftImages: [],
         draftFiles: [],
-        fileNotice: '',
+        fileNotice: "",
         draftProject: null,
         streaming: true,
         usage: null,
@@ -958,7 +1098,7 @@ export default class App extends React.Component {
       );
 
       if (!res.ok) {
-        const body = await res.text().catch(() => '');
+        const body = await res.text().catch(() => "");
         throw new Error(httpErrorMessage(res.status, res.statusText, body));
       }
 
@@ -981,8 +1121,10 @@ export default class App extends React.Component {
     } catch (err) {
       // The provider's own error (sent in the stream) explains more than the browser's
       // "Load failed" / "network error" when the connection drops right after it.
-      if (err.name !== 'AbortError') {
-        this.appendDelta(`\n\n**⚠ Request failed.** ${streamFailure || err.message}`);
+      if (err.name !== "AbortError") {
+        this.appendDelta(
+          `\n\n**⚠ Request failed.** ${streamFailure || err.message}`,
+        );
       }
       this.finalize();
     }
@@ -1004,7 +1146,10 @@ export default class App extends React.Component {
   }
 
   appendDelta(text) {
-    this.updateLastMessage((last) => ({ ...last, content: last.content + text }));
+    this.updateLastMessage((last) => ({
+      ...last,
+      content: last.content + text,
+    }));
     if (this.live) {
       this.liveText += text;
       this.live.push(this.liveText);
@@ -1020,7 +1165,9 @@ export default class App extends React.Component {
     }
     clearInterval(this.tickTimer);
     this.tickTimer = null;
-    const duration = this.streamStart ? (Date.now() - this.streamStart) / 1000 : null;
+    const duration = this.streamStart
+      ? (Date.now() - this.streamStart) / 1000
+      : null;
 
     this.setState(
       (st) => ({
@@ -1063,8 +1210,8 @@ export default class App extends React.Component {
     if (!text) return;
     const autoTitle = conv.title;
     fetch(TITLES_PATH, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
     })
       .then((res) => (res.ok && res.status !== 204 ? res.json() : null))
@@ -1075,7 +1222,12 @@ export default class App extends React.Component {
         this.setState(
           (st) => ({
             conversations: st.conversations.map((c) => {
-              if (c.id !== id || c.title !== autoTitle || st.editingConvId === id) return c;
+              if (
+                c.id !== id ||
+                c.title !== autoTitle ||
+                st.editingConvId === id
+              )
+                return c;
               applied = true;
               return { ...c, title };
             }),
@@ -1098,14 +1250,16 @@ export default class App extends React.Component {
     const conv = this.activeConv();
     if (this.state.streaming || !conv) return;
     let messages = [...conv.messages];
-    if (messages.at(-1)?.role === 'assistant') messages = messages.slice(0, -1);
+    if (messages.at(-1)?.role === "assistant") messages = messages.slice(0, -1);
     messages.push(this.pendingReply());
 
     this.forceScroll = true;
     this.setState(
       (st) => ({
         conversations: st.conversations.map((c) =>
-          c.id === conv.id ? { ...c, messages, modelChoice: this.currentModelChoice() } : c,
+          c.id === conv.id
+            ? { ...c, messages, modelChoice: this.currentModelChoice() }
+            : c,
         ),
         streaming: true,
         usage: null,
@@ -1122,7 +1276,12 @@ export default class App extends React.Component {
     const previous = conv.messages[index];
     const messages = [
       ...conv.messages.slice(0, index),
-      { role: 'user', content: text, images: previous?.images || [], files: previous?.files || [] },
+      {
+        role: "user",
+        content: text,
+        images: previous?.images || [],
+        files: previous?.files || [],
+      },
       this.pendingReply(),
     ];
 
@@ -1130,10 +1289,12 @@ export default class App extends React.Component {
     this.setState(
       (st) => ({
         conversations: st.conversations.map((c) =>
-          c.id === conv.id ? { ...c, messages, modelChoice: this.currentModelChoice() } : c,
+          c.id === conv.id
+            ? { ...c, messages, modelChoice: this.currentModelChoice() }
+            : c,
         ),
         editingIndex: -1,
-        editText: '',
+        editText: "",
         streaming: true,
         usage: null,
       }),
@@ -1157,15 +1318,20 @@ export default class App extends React.Component {
   };
 
   setField = (key) => (e) =>
-    this.setState((st) => ({ settings: { ...st.settings, [key]: e.target.value } }));
+    this.setState((st) => ({
+      settings: { ...st.settings, [key]: e.target.value },
+    }));
 
   saveSettings = () => {
     this.persistSettings(this.state.settings);
     const resume = this.state.settingsPrompt && this.isConfigured();
-    this.setState({ showSettings: false, settingsPrompt: false, modelNotice: null }, () => {
-      this.rememberModel();
-      if (resume) this.send();
-    });
+    this.setState(
+      { showSettings: false, settingsPrompt: false, modelNotice: null },
+      () => {
+        this.rememberModel();
+        if (resume) this.send();
+      },
+    );
   };
 
   toggleModelMenu = () => {
@@ -1177,7 +1343,7 @@ export default class App extends React.Component {
   loadModels = async () => {
     const { settings } = this.state;
     if (!settings.baseUrl) return;
-    this.setState({ modelsLoading: true, modelsError: '' });
+    this.setState({ modelsLoading: true, modelsError: "" });
     try {
       const res = await fetch(...modelsRequest(settings));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1185,32 +1351,37 @@ export default class App extends React.Component {
       this.setState({
         models,
         modelsLoading: false,
-        modelsError: models.length ? '' : 'No models returned.',
+        modelsError: models.length ? "" : "No models returned.",
       });
     } catch {
-      this.setState({ models: [], modelsLoading: false, modelsError: 'Could not reach provider.' });
+      this.setState({
+        models: [],
+        modelsLoading: false,
+        modelsError: "Could not reach provider.",
+      });
     }
   };
 
   chooseModel = (model) => {
     const settings = { ...this.state.settings, model };
-    this.setState({ settings, showModelMenu: false, modelNotice: null }, () => this.rememberModel());
+    this.setState({ settings, showModelMenu: false, modelNotice: null }, () =>
+      this.rememberModel(),
+    );
     this.persistSettings(settings);
   };
 
   // ------------------------------------------------------------------ renders
 
-
-
-
-
-
-
-
-
   render() {
-    const { isMobile, sidebarOpen, sidebarCollapsed, showSettings, showModelMenu, settings, usage } =
-      this.state;
+    const {
+      isMobile,
+      sidebarOpen,
+      sidebarCollapsed,
+      showSettings,
+      showModelMenu,
+      settings,
+      usage,
+    } = this.state;
     const conv = this.activeConv();
     const messages = conv ? conv.messages : [];
     const project = this.currentProject();
@@ -1222,7 +1393,12 @@ export default class App extends React.Component {
         {isMobile && sidebarOpen && (
           <div
             onClick={() => this.setState({ sidebarOpen: false })}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(42,37,33,0.32)', zIndex: 35 }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(42,37,33,0.32)",
+              zIndex: 35,
+            }}
           />
         )}
 
@@ -1230,33 +1406,44 @@ export default class App extends React.Component {
 
         <main
           style={{
-            flex: '1 1 auto',
+            flex: "1 1 auto",
             minWidth: 0,
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            position: 'relative',
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            position: "relative",
           }}
         >
           <header style={S.header}>
             <button
               onClick={this.toggleSidebar}
-              title={showSidebar ? 'Hide sidebar' : 'Show sidebar'}
+              title={showSidebar ? "Hide sidebar" : "Show sidebar"}
               style={{
-                border: 'none',
-                background: 'none',
+                border: "none",
+                background: "none",
                 fontSize: 19,
-                color: '#4a443d',
-                padding: '2px 4px',
+                color: "#4a443d",
+                padding: "2px 4px",
                 lineHeight: 1,
               }}
             >
-                ☰
-              </button>
-            <button className="sp-model-btn" onClick={this.toggleModelMenu} style={S.modelBtn}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#bd5d3a' }} />
-              {settings.model || 'Select model'}
-              <span style={{ color: '#8a8175', fontSize: 11 }}>▾</span>
+              ☰
+            </button>
+            <button
+              className="sp-model-btn"
+              onClick={this.toggleModelMenu}
+              style={S.modelBtn}
+            >
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: "#bd5d3a",
+                }}
+              />
+              {settings.model || "Select model"}
+              <span style={{ color: "#8a8175", fontSize: 11 }}>▾</span>
             </button>
             <button
               className="sp-project-btn"
@@ -1264,18 +1451,20 @@ export default class App extends React.Component {
               title="Project: a repo and branch to work in"
               style={S.projectBtn}
             >
-              {project ? projectRef(project) : 'No project'}
+              {project ? projectRef(project) : "No project"}
             </button>
             <div style={{ flex: 1 }} />
             {!!usageText && (
-              <span style={{ ...S.mono, fontSize: 11.5, color: '#8a8175' }}>{usageText}</span>
+              <span style={{ ...S.mono, fontSize: 11.5, color: "#8a8175" }}>
+                {usageText}
+              </span>
             )}
           </header>
 
           <div
             ref={this.msgRef}
             className="spock-scroll"
-            style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}
+            style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}
           >
             {messages.length === 0 ? (
               <EmptyState app={this} />
@@ -1283,17 +1472,27 @@ export default class App extends React.Component {
               <div
                 style={{
                   ...S.messageColumn,
-                  maxWidth: isMobile ? '100%' : '78%',
+                  maxWidth: isMobile ? "100%" : "78%",
                 }}
               >
                 {messages.map((m, i) => {
-                  const change = m.role === 'assistant' ? modelChange(messages, i) : null;
+                  const change =
+                    m.role === "assistant" ? modelChange(messages, i) : null;
                   return (
                     <div key={i} className="sp-fade">
-                      {change && <ModelChange from={change.from} to={change.to} />}
-                      {m.role === 'user'
-                        ? <UserMessage app={this} m={m} index={i} />
-                        : <AssistantMessage app={this} m={m} index={i} isLast={i === messages.length - 1} />}
+                      {change && (
+                        <ModelChange from={change.from} to={change.to} />
+                      )}
+                      {m.role === "user" ? (
+                        <UserMessage app={this} m={m} index={i} />
+                      ) : (
+                        <AssistantMessage
+                          app={this}
+                          m={m}
+                          index={i}
+                          isLast={i === messages.length - 1}
+                        />
+                      )}
                     </div>
                   );
                 })}
@@ -1309,14 +1508,17 @@ export default class App extends React.Component {
           type="file"
           multiple
           onChange={this.handleFiles}
-          style={{ display: 'none' }}
+          style={{ display: "none" }}
         />
 
         {showModelMenu && <ModelMenu app={this} />}
         {this.state.projectMenu && <ProjectMenu app={this} />}
         {this.state.repoPicker && <RepoPicker app={this} />}
         {this.state.viewingFile && (
-          <FileViewer file={this.state.viewingFile} onClose={this.closeFileViewer} />
+          <FileViewer
+            file={this.state.viewingFile}
+            onClose={this.closeFileViewer}
+          />
         )}
         {this.state.showPulls && (
           <PullsDialog onClose={() => this.setState({ showPulls: false })} />

@@ -1,11 +1,19 @@
 // Speaking an answer aloud through the cluster router's /v1/audio/speech (cluster-build#19): the
 // Markdown becomes plain sentences, sent a few at a time so the first one plays while the rest are
-// made. A prompt that asks for a spoken answer has it read as it streams in (spock#14).
+// made; the first piece is short and each after it longer, so the audio starts soon. A prompt that asks for a spoken answer has it read as it streams in (spock#14).
 
 import { trimBaseUrl, withAuth } from './chatApi.js';
 
 /** Longest piece sent in one request; the router accepts up to 1500 characters. */
 export const CHUNK_CHARS = 400;
+
+/**
+ * Longest first piece of an answer. The speech service sends nothing until a whole piece is made,
+ * about a second plus 20 ms a character, so a short first piece starts the audio sooner; each piece
+ * after it may be twice as long as the one before actually was (up to {@link CHUNK_CHARS}). Speech plays about
+ * twice as long as it takes to make, so the next piece is ready before the one playing ends.
+ */
+export const FIRST_CHARS = 80;
 
 /**
  * The words of a Markdown answer, as they would be read aloud: code blocks and tables are left
@@ -30,8 +38,7 @@ export function speechText(markdown) {
  * split at a comma or a space.
  */
 export function speechChunks(text, max = CHUNK_CHARS) {
-  const sentences = text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
-  const pieces = sentences.flatMap((s) => split(s.trim(), max));
+  const pieces = speechSentences(text, max);
   const chunks = [];
   for (const piece of pieces) {
     const last = chunks.length - 1;
@@ -42,6 +49,56 @@ export function speechChunks(text, max = CHUNK_CHARS) {
     }
   }
   return chunks.filter(Boolean);
+}
+
+/** The sentences of {@code text}, each cut to at most {@code max} characters as {@link speechChunks} cuts them. */
+export function speechSentences(text, max = CHUNK_CHARS) {
+  const sentences = text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
+  return sentences.flatMap((s) => split(s.trim(), max)).filter(Boolean);
+}
+
+/**
+ * Takes the next piece to speak off a queue of sentences: as many whole sentences as fit in
+ * {@code size} characters, or the start of the first one when it alone is longer, cut where a
+ * reader would pause ({@link pauseAt}). Null when the queue is empty.
+ */
+export function nextPiece(queue, size) {
+  if (!queue.length) return null;
+  const head = queue[0];
+  if (head.length > size) {
+    const at = pauseAt(head, size);
+    if (at < head.length) {
+      queue[0] = head.slice(at).trim();
+      return head.slice(0, at).trim();
+    }
+  }
+  let piece = queue.shift();
+  while (queue.length && piece.length + 1 + queue[0].length <= size) piece += ` ${queue.shift()}`;
+  return piece;
+}
+
+// After a comma, semicolon, colon or closing bracket, or around a dash: where a reader pauses.
+const CLAUSE = /[,;:)](?=\s)|\s[—–-](?=\s)/g;
+// Before a word that starts a phrase ("… 2026, | with general availability"): a softer pause.
+const PHRASE =
+  /\s(?=(and|but|or|nor|with|without|for|to|that|which|who|whose|where|when|while|because|since|so|as|of|in|on|at|from|by|into|onto|than|including|featuring|after|before|until|unless|although|though|if)\b)/gi;
+
+/**
+ * Where to cut a sentence longer than {@code size} characters: the last clause break in the back
+ * 60% of {@code size}, else the last space before a phrase there, else the first clause break up
+ * to half again past {@code size}, else the last space; never mid-phrase when a pause is near.
+ */
+export function pauseAt(sentence, size) {
+  const breaks = (re) => [...sentence.matchAll(re)].map((m) => m.index + (m[0].trim() ? 1 : 0));
+  const clauses = breaks(CLAUSE);
+  const phrases = breaks(PHRASE);
+  const within = (list) => list.filter((i) => i >= size * 0.4 && i <= size);
+  const pick =
+    within(clauses).pop() ??
+    within(phrases).pop() ??
+    clauses.find((i) => i > size && i <= size * 1.5) ??
+    sentence.lastIndexOf(' ', size);
+  return pick > 0 ? pick : size;
 }
 
 function split(sentence, max) {
@@ -167,7 +224,16 @@ export class Speaker {
    */
   live(settings) {
     this.stop();
-    const run = { stopped: false, audio: null, finish: null, wake: null, queue: [], said: '', ended: false };
+    const run = {
+      stopped: false,
+      audio: null,
+      finish: null,
+      wake: null,
+      queue: [],
+      size: FIRST_CHARS,
+      said: '',
+      ended: false,
+    };
     this.run = run;
     const done = this.drain(settings, run);
     return {
@@ -195,7 +261,8 @@ export class Speaker {
       from = next < 0 ? text.length : same + next + 1;
     }
     run.said = text;
-    run.queue.push(...speechChunks(text.slice(from)));
+    // Whole sentences (only very long ones cut): each piece is cut to its size as it is taken.
+    run.queue.push(...speechSentences(text.slice(from), 1000));
     run.wake?.();
   }
 
@@ -204,7 +271,7 @@ export class Speaker {
     return new Promise((resolve) => {
       const check = () => {
         if (run.stopped || (run.ended && !run.queue.length)) resolve(null);
-        else if (run.queue.length) resolve(run.queue.shift());
+        else if (run.queue.length) resolve(this.piece(run));
         else
           run.wake = () => {
             run.wake = null;
@@ -213,6 +280,17 @@ export class Speaker {
       };
       check();
     });
+  }
+
+  /**
+   * The next piece of the run's queue ({@link nextPiece}). The one after it may be twice as long as
+   * this one actually is (not as its limit was), so it is made before this one finishes playing.
+   */
+  piece(run) {
+    const piece = nextPiece(run.queue, run.size);
+    // Plus a little, so pieces of whole sentences grow even when two don't quite fit in twice one.
+    if (piece) run.size = Math.min(CHUNK_CHARS, Math.max(FIRST_CHARS, piece.length * 2 + 20));
+    return piece;
   }
 
   async drain(settings, run) {
@@ -225,7 +303,7 @@ export class Speaker {
           next = this.fetchChunk(settings, piece);
         }
         const blob = await next;
-        next = run.queue.length ? this.fetchChunk(settings, run.queue.shift()) : null;
+        next = run.queue.length ? this.fetchChunk(settings, this.piece(run)) : null;
         if (!run.stopped) await this.play(run, blob);
       }
     } finally {

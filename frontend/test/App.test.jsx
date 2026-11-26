@@ -1683,6 +1683,7 @@ describe('reading answers aloud (cluster-build#19)', () => {
           }),
       ),
       stop: vi.fn(),
+      unlock: vi.fn(),
     };
   };
 
@@ -1696,6 +1697,8 @@ describe('reading answers aloud (cluster-build#19)', () => {
     const [first, second] = screen.getAllByLabelText('Read aloud');
 
     fireEvent.click(first);
+    // The tap unlocks audio for the pieces played after it (iOS).
+    expect(speaker.unlock).toHaveBeenCalled();
     expect(speaker.speak).toHaveBeenCalledWith(expect.objectContaining({ provider: 'ollama' }), 'first');
     expect(screen.getByLabelText('Stop reading')).toHaveTextContent('Stop');
 
@@ -1723,7 +1726,12 @@ describe('reading answers aloud (cluster-build#19)', () => {
     fireEvent.click(screen.getByLabelText('Read aloud'));
     await act(async () => speaker.pending[0].reject(new Error('HTTP 503')));
     expect(warn).toHaveBeenCalledWith('Not spoken:', 'HTTP 503');
+    // Said under the prompt too: a phone shows no console.
+    expect(screen.getByText('Reading aloud stopped: HTTP 503')).toBeInTheDocument();
     expect(screen.getByLabelText('Read aloud')).toBeInTheDocument();
+    // Reading again clears it.
+    fireEvent.click(screen.getByLabelText('Read aloud'));
+    expect(screen.queryByText('Reading aloud stopped: HTTP 503')).toBeNull();
     unmount();
     expect(speaker.stop).toHaveBeenCalled();
     warn.mockRestore();
@@ -1836,6 +1844,28 @@ describe('speaking an answer the prompt asks for (spock#14)', () => {
     warn.mockRestore();
   });
 
+  it('the 🔊 send button sends and speaks without asking in words; plain Send does not', async () => {
+    cluster();
+    installFetch({
+      '/api/conversations': () => Promise.reject(new Error('down')),
+      [`POST ${CHAT_URL}`]: () => sseRes([delta('JPA maps objects.')]),
+    });
+    const speaker = liveSpeaker();
+    await renderApp({ speaker });
+    type('What is JPA?');
+    fireEvent.click(screen.getByTitle('Send'));
+    await flush();
+    expect(speaker.live).not.toHaveBeenCalled();
+
+    type('What is JDBC?');
+    fireEvent.click(screen.getByLabelText('Send and read aloud'));
+    await flush();
+    expect(speaker.unlock).toHaveBeenCalled();
+    expect(speaker.live).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('What is JDBC?').length).toBeGreaterThan(0);
+    await act(async () => speaker.settle().resolve());
+  });
+
   it('does not speak off the cluster or when the prompt does not ask', async () => {
     cluster('openai');
     installFetch({
@@ -1846,6 +1876,8 @@ describe('speaking an answer the prompt asks for (spock#14)', () => {
     await renderApp({ speaker });
     await sendText('read it to me');
     expect(speaker.live).not.toHaveBeenCalled();
+    // No 🔊 send button off the cluster either: speech goes through the router.
+    expect(screen.queryByLabelText('Send and read aloud')).toBeNull();
   });
 });
 

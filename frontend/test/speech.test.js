@@ -5,6 +5,11 @@ import {
   settledSpeech,
   speakable,
   speechChunks,
+  speechSentences,
+  nextPiece,
+  pauseAt,
+  FIRST_CHARS,
+  CHUNK_CHARS,
   speechRequest,
   speechText,
   wantsSpeech,
@@ -38,6 +43,70 @@ describe('speechText', () => {
   it('handles nothing and an unclosed code block', () => {
     expect(speechText(undefined)).toBe('');
     expect(speechText('Look:\n```\nunfinished')).toBe('Look: (code omitted.)');
+  });
+});
+
+describe('nextPiece', () => {
+  it('takes whole sentences up to the size, or cuts a longer first one at a comma or space', () => {
+    const queue = speechSentences('One. Two. Three is longer, with a comma in it.');
+    expect(nextPiece(queue, 10)).toBe('One. Two.');
+    expect(nextPiece(queue, 20)).toBe('Three is longer,');
+    expect(nextPiece(queue, 400)).toBe('with a comma in it.');
+    expect(nextPiece(queue, 400)).toBeNull();
+  });
+});
+
+describe('pauseAt', () => {
+  const jdk =
+    'JDK 28 reaches Rampdown Phase One on December 3, 2026, with general availability scheduled for March 9, 2027.';
+
+  it('cuts after the last clause break in reach, not mid-phrase', () => {
+    expect(jdk.slice(0, pauseAt(jdk, 80))).toBe('JDK 28 reaches Rampdown Phase One on December 3, 2026,');
+  });
+
+  it('else before a word that starts a phrase', () => {
+    const s = 'The release includes updates from previous builds featuring fixes for various issues and introduces more.';
+    expect(s.slice(0, pauseAt(s, 90)).trim()).toBe(
+      'The release includes updates from previous builds featuring fixes for various issues',
+    );
+  });
+
+  it('else at a clause break a little past the size, else the last space, else the size', () => {
+    const s = 'Alpha beta gamma delta, epsilon zeta.';
+    expect(s.slice(0, pauseAt(s, 20))).toBe('Alpha beta gamma delta,');
+    expect(pauseAt('aaaa bbbb cccc dddd eeee', 12)).toBe(9);
+    expect(pauseAt('abcdefghij', 4)).toBe(4);
+  });
+});
+
+describe('Speaker piece sizes', () => {
+  it('starts with a short piece and doubles up to the longest', async () => {
+    const sizes = [];
+    const fetchFn = vi.fn(async (_url, init) => {
+      sizes.push(JSON.parse(init.body).input.length);
+      return { ok: true, blob: async () => new Blob(['x']) };
+    });
+    const createAudio = () => {
+      const a = { play: () => Promise.resolve(), pause: vi.fn() };
+      Object.defineProperty(a, 'src', { set: () => setTimeout(() => a.onended?.(), 0) });
+      setTimeout(() => a.onended?.(), 0);
+      return a;
+    };
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+    // Forty sentences of fourteen words, a comma after the seventh.
+    const words = Array.from(
+      { length: 40 },
+      (_, i) => `Sentence ${i} has some words in it, then a few more words to end.`,
+    ).join(' ');
+    await new Speaker({ fetchFn, createAudio }).speak({ baseUrl: 'http://r/v1' }, words);
+    vi.unstubAllGlobals();
+    expect(sizes[0]).toBeLessThanOrEqual(FIRST_CHARS);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(CHUNK_CHARS);
+    // Each piece fits in twice the one before (a clause break may run it half again past that).
+    sizes.slice(1).forEach((n, i) => {
+      expect(n).toBeLessThanOrEqual(1.5 * Math.min(CHUNK_CHARS, Math.max(FIRST_CHARS, 2 * sizes[i] + 20)));
+    });
+    expect(sizes.slice(4, -1).every((n) => n > CHUNK_CHARS * 0.7)).toBe(true);
   });
 });
 
@@ -88,7 +157,7 @@ describe('Speaker', () => {
   it('plays each piece in turn, fetching the next while one plays', async () => {
     const fetchFn = vi.fn(async (_url, init) => ok(JSON.parse(init.body).input));
     const speaker = new Speaker({ fetchFn, createAudio });
-    const done = speaker.speak(settings, `${'a'.repeat(300)}. ${'b'.repeat(300)}.`);
+    const done = speaker.speak(settings, `${'a'.repeat(60)}. ${'b'.repeat(100)}.`);
     await tick();
     expect(speaker.speaking).toBe(true);
     expect(audios).toHaveLength(1);
