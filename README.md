@@ -101,7 +101,7 @@ canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
 | `spock.mcp.timeout-seconds` | One read through the router's MCP endpoint (default 60) |
 | `spock.apply.timeout-seconds` | One apply, build check included (default 900) |
 | `conversations.dir` | Saved conversations, one JSON file per conversation (default `~/ai-env/spock/conversations`; until 2026-11 they lived in the router's `~/.ai-router/conversations`) |
-| `management.endpoints.web.exposure.include` | `health` only |
+| `management.endpoints.web.exposure.include` | `health`, `info` (build commit for the router's dashboard) and `prometheus` (metrics) |
 
 ## Source layout
 
