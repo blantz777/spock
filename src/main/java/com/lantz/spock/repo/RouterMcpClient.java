@@ -17,6 +17,15 @@ import org.springframework.stereotype.Component;
  * Calls tools on the router's MCP endpoint ({@code <router>/mcp}, Streamable HTTP): git-agent's
  * read tools reach Spock this way. One MCP session is opened lazily and reused; when the router
  * forgets it (a restart), the call opens a new one and retries once.
+ *
+ * <p>Why not {@code com.lantz:mcpclient} (spock#16, decided 2026-12-01): LangChain4j's MCP client
+ * under it has one timeout for every call, fixed when it is built, and an apply needs 15 minutes
+ * where a read should give up after one (two clients, two sessions); it connects eagerly, so a
+ * router that is down when Spock starts leaves it unavailable until a scheduled reconnect; and a
+ * call made after a router restart fails until that reconnect, where this client reopens the
+ * session within the call. Its LangChain4j fixes (multi-line SSE data, 4xx JSON-RPC errors, the 20
+ * MiB limit) don't arise with the router's one-line answers. It would also bring LangChain4j and
+ * mcpclient's auto-configuration into an app that has neither, to replace this one class.
  */
 @Component
 public class RouterMcpClient {
