@@ -47,7 +47,7 @@ public class TitleController {
     if (text.isEmpty()) {
       return ResponseEntity.badRequest().build();
     }
-    final String input = text.length() <= MAX_INPUT ? text : text.substring(0, MAX_INPUT);
+    final String input = text.substring(0, Math.min(text.length(), MAX_INPUT));
     return assistant
         .line(INSTRUCTIONS, input, 24)
         .map(title -> ResponseEntity.ok(Map.of("title", title)))

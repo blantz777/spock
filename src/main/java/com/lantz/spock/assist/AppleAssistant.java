@@ -122,7 +122,7 @@ public class AppleAssistant {
     line = withoutFinalPeriod(line.strip());
     line = withoutFinalPeriod(QUOTES.matcher(line).replaceAll("").strip());
     line = line.replaceAll("\\s+", " ").strip();
-    return line.length() <= MAX_LINE ? line : line.substring(0, MAX_LINE).strip();
+    return line.substring(0, Math.min(line.length(), MAX_LINE)).strip();
   }
 
   private static String withoutFinalPeriod(final String line) {

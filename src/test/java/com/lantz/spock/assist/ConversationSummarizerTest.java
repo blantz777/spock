@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -131,6 +133,44 @@ class ConversationSummarizerTest {
             "c2", " ", List.of(msg("user", "q"), msg("assistant", null)), 1L, null, null);
     assertThat(ConversationSummarizer.input(untitled))
         .isEqualTo("\nChat (latest last):\nUser: q\n");
+  }
+
+  @Test
+  void input_keepsAMessageThatFitsExactly_andAFullLengthOneUncut() {
+    // Without a title: a 21-character head, then turns of "User: " + content + "\n".
+    List<ConversationMessage> messages = new ArrayList<>();
+    messages.add(msg("user", "o".repeat(1437)));
+    for (int i = 0; i < 5; i++) {
+      messages.add(msg("user", "m".repeat(ConversationSummarizer.MAX_MESSAGE)));
+    }
+    String input =
+        ConversationSummarizer.input(new ConversationRecord("c3", null, messages, 1L, null, null));
+
+    assertThat(input).hasSize(ConversationSummarizer.MAX_INPUT);
+    assertThat(input).startsWith("\nChat (latest last):\nUser: ooo").doesNotContain("…");
+  }
+
+  @Test
+  void summarize_aMissingConversationAsksNothing() {
+    when(store.find("gone")).thenReturn(Optional.empty());
+    new ConversationSummarizer(store, assistant, scheduler, 1, true).summarize("gone");
+    verifyNoInteractions(assistant);
+    verify(store, never()).saveSummary(anyString(), anyString(), anyInt());
+  }
+
+  @Test
+  void springConstructor_summarizesOnADaemonThread() {
+    AtomicReference<Thread> worker = new AtomicReference<>();
+    when(store.find("c1"))
+        .thenAnswer(
+            i -> {
+              worker.set(Thread.currentThread());
+              return Optional.empty();
+            });
+    new ConversationSummarizer(store, assistant, 0, true).saved("c1");
+    verify(store, timeout(5_000)).find("c1");
+    assertThat(worker.get().getName()).isEqualTo("conversation-summarizer");
+    assertThat(worker.get().isDaemon()).isTrue();
   }
 
   @Test

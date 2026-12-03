@@ -8,13 +8,24 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
@@ -146,6 +157,7 @@ class DictationRelayTest {
     final DictationRelay relay = new DictationRelay(URL, (uri, l) -> new CompletableFuture<>());
     Thread.currentThread().interrupt();
     assertThat(relay.reachable()).isFalse();
+    assertThat(Thread.interrupted()).isTrue();
     Thread.currentThread().interrupt();
     relay.afterConnectionEstablished(browser);
     assertThat(Thread.interrupted()).isTrue();
@@ -167,5 +179,118 @@ class DictationRelayTest {
   @Test
   void theRealConnector_isBuilt() {
     assertThat(new DictationRelay("ws://127.0.0.1:1/").reachable()).isFalse();
+  }
+
+  @Test
+  void theRealConnector_opensASocket() throws Exception {
+    try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+      final Thread accepter = new Thread(() -> acceptOneHandshake(server));
+      accepter.setDaemon(true);
+      accepter.start();
+      assertThat(new DictationRelay("ws://127.0.0.1:" + server.getLocalPort() + "/").reachable())
+          .isTrue();
+      accepter.join(5_000);
+    }
+  }
+
+  // Answers one WebSocket handshake (RFC 6455) and holds the socket until the client drops it.
+  private static void acceptOneHandshake(final ServerSocket server) {
+    try (Socket socket = server.accept()) {
+      final BufferedReader in =
+          new BufferedReader(
+              new InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1));
+      String key = "";
+      for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine()) {
+        if (line.toLowerCase(Locale.ROOT).startsWith("sec-websocket-key:")) {
+          key = line.substring(line.indexOf(':') + 1).strip();
+        }
+      }
+      final String accept =
+          Base64.getEncoder()
+              .encodeToString(
+                  MessageDigest.getInstance("SHA-1")
+                      .digest(
+                          (key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+                              .getBytes(StandardCharsets.ISO_8859_1)));
+      final OutputStream out = socket.getOutputStream();
+      out.write(
+          ("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                  + "Sec-WebSocket-Accept: "
+                  + accept
+                  + "\r\n\r\n")
+              .getBytes(StandardCharsets.ISO_8859_1));
+      out.flush();
+      while (socket.getInputStream().read() >= 0) {
+        // until the client closes
+      }
+    } catch (IOException | java.security.NoSuchAlgorithmException e) {
+      // the test's assertion reports a failed handshake
+    }
+  }
+
+  @Test
+  void off_neverConnects() throws Exception {
+    final AtomicReference<URI> tried = new AtomicReference<>();
+    final DictationRelay off =
+        new DictationRelay(
+            "",
+            (uri, l) -> {
+              tried.set(uri);
+              return CompletableFuture.completedFuture(upstream);
+            });
+    assertThat(off.reachable()).isFalse();
+    off.afterConnectionEstablished(browser);
+    assertThat(tried.get()).isNull();
+    verify(browser).sendMessage(new TextMessage(DictationRelay.UNAVAILABLE));
+  }
+
+  @Test
+  void eachUpstreamMessage_asksForTheNext() throws Exception {
+    final DictationRelay relay = relay();
+    relay.afterConnectionEstablished(browser);
+    listener.get().onText(upstream, "{}", true);
+    verify(upstream).request(1);
+    listener.get().onBinary(upstream, ByteBuffer.allocate(1), true);
+    verify(upstream, times(2)).request(1);
+  }
+
+  @Test
+  void aClosedBrowser_isNeitherSentToNorClosed() throws Exception {
+    final DictationRelay relay = relay();
+    relay.afterConnectionEstablished(browser);
+    when(browser.isOpen()).thenReturn(false);
+    listener.get().onText(upstream, "{}", true);
+    listener.get().onClose(upstream, 1000, "");
+    listener.get().onError(upstream, new IOException("reset"));
+    verify(browser, never()).sendMessage(any());
+    verify(browser, never()).close(any());
+  }
+
+  @Test
+  void transportError_closesUpstream() throws Exception {
+    final DictationRelay relay = relay();
+    relay.afterConnectionEstablished(browser);
+    relay.handleTransportError(browser, new IOException("gone"));
+    verify(upstream).sendClose(WebSocket.NORMAL_CLOSURE, "");
+  }
+
+  @Test
+  void aFailedUpstreamClose_isIgnored() throws Exception {
+    when(upstream.sendClose(anyInt(), anyString()))
+        .thenReturn(CompletableFuture.failedFuture(new IOException("reset")));
+    final DictationRelay relay = relay();
+    relay.afterConnectionEstablished(browser);
+    relay.afterConnectionClosed(browser, CloseStatus.NORMAL);
+    verify(upstream).sendClose(WebSocket.NORMAL_CLOSURE, "");
+  }
+
+  @Test
+  void origins_areSpocksAddressesWithoutTrailingSlashes() {
+    final DictationRelay relay = relay();
+    assertThat(new DictationConfig(relay, " http://spock:8083// ", "https://nas:8443/").origins())
+        .containsExactly("http://spock:8083", "https://nas:8443");
+    assertThat(new DictationConfig(relay, null, "  ").origins()).isEmpty();
+    assertThat(new DictationConfig(relay, "", "https://nas:8443").origins())
+        .containsExactly("https://nas:8443");
   }
 }

@@ -208,4 +208,72 @@ class RouterMcpClientTest {
     assertTrue(e.getMessage().contains("The router answered 404"), e.getMessage());
     assertEquals(2, inits[0]);
   }
+
+  @Test
+  @DisplayName("an SSE answer with several data lines is read from the last one")
+  void readsTheLastSseDataLine() throws Exception {
+    RouterMcpClient client =
+        start(
+            req ->
+                switch (req.path("method").asText()) {
+                  case "initialize" -> init(req, "S1");
+                  case "notifications/initialized" -> new Reply(202, "application/json", "", null);
+                  default ->
+                      new Reply(
+                          200,
+                          "text/event-stream",
+                          "data: "
+                              + toolText("{\"n\":1}", false)
+                              + "\n\nevent: message\ndata: "
+                              + toolText("{\"n\":2}", false)
+                              + "\n\n",
+                          null);
+                });
+    assertEquals(2, client.callJson("t", JSON.createObjectNode()).path("n").asInt());
+  }
+
+  @Test
+  @DisplayName("an error body is quoted whole up to 200 characters, then cut")
+  void abbreviatesLongBodies() throws Exception {
+    String[] body = {"x".repeat(200)};
+    RouterMcpClient client =
+        start(
+            req ->
+                req.path("method").asText().equals("initialize")
+                    ? new Reply(500, "text/plain", body[0], null)
+                    : new Reply(202, "application/json", "", null));
+    RouterMcpClient.RouterMcpException whole =
+        assertThrows(
+            RouterMcpClient.RouterMcpException.class,
+            () -> client.callJson("t", JSON.createObjectNode()));
+    assertEquals("The router answered 500: " + "x".repeat(200), whole.getMessage());
+    body[0] = "y".repeat(201);
+    RouterMcpClient.RouterMcpException cut =
+        assertThrows(
+            RouterMcpClient.RouterMcpException.class,
+            () -> client.callJson("t", JSON.createObjectNode()));
+    assertEquals("The router answered 500: " + "y".repeat(200) + "…", cut.getMessage());
+  }
+
+  @Test
+  @DisplayName("an interrupted call fails and keeps the thread's interrupt flag")
+  void interrupted() throws Exception {
+    RouterMcpClient client =
+        start(
+            req -> {
+              try {
+                Thread.sleep(500);
+              } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+              }
+              return init(req, "S1");
+            });
+    Thread.currentThread().interrupt();
+    RouterMcpClient.RouterMcpException e =
+        assertThrows(
+            RouterMcpClient.RouterMcpException.class,
+            () -> client.callJson("t", JSON.createObjectNode()));
+    assertTrue(Thread.interrupted(), "the interrupt flag is restored");
+    assertTrue(e.getMessage().contains("Interrupted"), e.getMessage());
+  }
 }

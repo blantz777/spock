@@ -2,6 +2,9 @@ package com.lantz.spock.conversations;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -10,11 +13,13 @@ import java.nio.file.attribute.PosixFilePermission;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 
 @DisplayName("ConversationStore")
 class ConversationStoreTest {
@@ -94,8 +99,67 @@ class ConversationStoreTest {
     void ignoresNonJsonFiles() throws Exception {
       store.save("good", "Good", List.of(msg("user", "hi")));
       Files.writeString(dir.resolve("notes.txt"), "irrelevant");
+      // A valid conversation under another extension is left out too.
+      Files.copy(dir.resolve("good.json"), dir.resolve("copy.json.bak"));
 
       assertEquals(1, store.list().size());
+    }
+
+    @Test
+    @DisplayName("orders by updatedAt, not by file name or listing order")
+    void ordersByUpdatedAt() throws Exception {
+      final ObjectMapper mapper = new ObjectMapper();
+      for (final String[] c : new String[][] {{"a", "1"}, {"b", "3"}, {"c", "2"}, {"d", "4"}}) {
+        mapper.writeValue(
+            dir.resolve(c[0] + ".json").toFile(),
+            new ConversationRecord(c[0], c[0], List.of(), Long.parseLong(c[1])));
+      }
+
+      assertEquals(
+          List.of("d", "b", "c", "a"), store.list().stream().map(ConversationRecord::id).toList());
+    }
+  }
+
+  @Nested
+  @DisplayName("a conversation that isn't there")
+  class MissingTest {
+
+    private final Logger logger = (Logger) LoggerFactory.getLogger(ConversationStore.class);
+    private final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+
+    @BeforeEach
+    void capture() {
+      logged.start();
+      logger.addAppender(logged);
+    }
+
+    @AfterEach
+    void release() {
+      logger.detachAppender(logged);
+    }
+
+    @Test
+    @DisplayName("is empty without a warning: no directory yet, no file, or a rename of neither")
+    void isNotAWarning() {
+      final ConversationStore missing =
+          new ConversationStore(dir.resolve("not-created").toString(), new ObjectMapper());
+      assertAll(
+          () -> assertTrue(missing.list().isEmpty()),
+          () -> assertTrue(store.find("nope").isEmpty()),
+          () -> assertTrue(store.rename("nope", "x").isEmpty()),
+          () -> assertTrue(store.saveSummary("nope", "s", 2).isEmpty()));
+      assertEquals(
+          List.of(), logged.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+    }
+
+    @Test
+    @DisplayName("an unreadable one is a warning")
+    void unreadableIsAWarning() throws Exception {
+      Files.writeString(dir.resolve("bad.json"), "{not json");
+      assertTrue(store.rename("bad", "x").isEmpty());
+      assertTrue(
+          logged.list.stream()
+              .anyMatch(e -> e.getFormattedMessage().contains("rename failed to read bad")));
     }
   }
 

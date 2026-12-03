@@ -89,6 +89,11 @@ For frontend development, run `cd frontend && npm run dev`. That starts Vite on 
 proxies `/api` to `localhost:8083`. `npm test` runs Vitest with a 95% line and branch gate; Gradle
 runs it as `npmTest`, part of `check`.
 
+Mutation testing: `./gradlew pitest -PskipFrontend` (not part of `check`; build/reports/pitest).
+Score 98.1% (267 mutants, 262 detected, 5 survivors) on 2026-12-03. The survivors left are
+equivalent mutants in `ConversationStore` (a `return List.of()`, `Optional.empty()` or `false` that
+PIT replaces with the same value).
+
 ## Configuration (`src/main/resources/application.properties`)
 
 Hosts come from `~/ai-env/cluster/cluster.properties`, which is imported over the built-in defaults. Its

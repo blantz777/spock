@@ -125,17 +125,18 @@ public class ConversationSummarizer {
   void summarize(final String id) {
     pending.remove(id);
     try {
-      final ConversationRecord record = store.find(id).orElse(null);
-      if (record == null || !needsSummary(record)) {
-        return;
-      }
-      assistant
-          .line(INSTRUCTIONS, input(record), 80)
+      store
+          .find(id)
+          .filter(ConversationSummarizer::needsSummary)
           .ifPresent(
-              summary -> {
-                store.saveSummary(id, summary, record.messages().size());
-                log.info("ConversationSummarizer: {} → {}", id, summary);
-              });
+              record ->
+                  assistant
+                      .line(INSTRUCTIONS, input(record), 80)
+                      .ifPresent(
+                          summary -> {
+                            store.saveSummary(id, summary, record.messages().size());
+                            log.info("ConversationSummarizer: {} → {}", id, summary);
+                          }));
     } catch (RuntimeException e) {
       log.warn("ConversationSummarizer: {} failed: {}", id, e.getMessage());
     }
@@ -168,10 +169,8 @@ public class ConversationSummarizer {
     int size = head.length();
     final List<ConversationMessage> messages = record.messages();
     for (int i = messages.size() - 1; i >= 0; i--) {
+      // An empty turn (a blank message) adds nothing and never overflows.
       final String turn = turn(messages.get(i));
-      if (turn.isEmpty()) {
-        continue;
-      }
       if (size + turn.length() > MAX_INPUT) {
         break;
       }

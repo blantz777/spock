@@ -106,6 +106,10 @@ class RepoControllerTest {
             assertEquals(
                 8, controller.pulls(null).getBody().path("pulls").get(0).path("number").asInt()),
         () -> assertEquals(0, controller.pulls("spock").getBody().path("pulls").size()),
+        // A blank repo is all repos, not a repo named " ".
+        () ->
+            assertEquals(
+                8, controller.pulls("  ").getBody().path("pulls").get(0).path("number").asInt()),
         () ->
             assertTrue(
                 controller
