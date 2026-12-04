@@ -1,0 +1,26 @@
+Cycle detected: assist -> \
+                conversations -> \
+                assist\
+  1. Dependencies of assist\
+    - Constructor <com.lantz.spock.assist.ConversationSummarizer.<init>(com.lantz.spock.conversations.ConversationStore, com.lantz.spock.assist.AppleAssistant, java.util.concurrent.ScheduledExecutorService, long, boolean)> has parameter of type <com.lantz.spock.conversations.ConversationStore> in (ConversationSummarizer.java:0)\
+    - Constructor <com.lantz.spock.assist.ConversationSummarizer.<init>(com.lantz.spock.conversations.ConversationStore, com.lantz.spock.assist.AppleAssistant, long, boolean)> has parameter of type <com.lantz.spock.conversations.ConversationStore> in (ConversationSummarizer.java:0)\
+    - Field <com.lantz.spock.assist.ConversationSummarizer.store> has type <com.lantz.spock.conversations.ConversationStore> in (ConversationSummarizer.java:0)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.input(com.lantz.spock.conversations.ConversationRecord)> has parameter of type <com.lantz.spock.conversations.ConversationRecord> in (ConversationSummarizer.java:0)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.needsSummary(com.lantz.spock.conversations.ConversationRecord)> has parameter of type <com.lantz.spock.conversations.ConversationRecord> in (ConversationSummarizer.java:0)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.turn(com.lantz.spock.conversations.ConversationMessage)> has parameter of type <com.lantz.spock.conversations.ConversationMessage> in (ConversationSummarizer.java:0)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.summarize(java.lang.String)> calls method <com.lantz.spock.conversations.ConversationStore.find(java.lang.String)> in (ConversationSummarizer.java:129)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.summarize(java.lang.String)> calls method <com.lantz.spock.conversations.ConversationRecord.messages()> in (ConversationSummarizer.java:137)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.summarize(java.lang.String)> calls method <com.lantz.spock.conversations.ConversationStore.saveSummary(java.lang.String, java.lang.String, int)> in (ConversationSummarizer.java:137)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.needsSummary(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.messages()> in (ConversationSummarizer.java:147)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.needsSummary(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.summaryMessages()> in (ConversationSummarizer.java:148)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.input(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.title()> in (ConversationSummarizer.java:161)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.input(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.title()> in (ConversationSummarizer.java:162)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.input(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.summary()> in (ConversationSummarizer.java:164)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.input(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.summary()> in (ConversationSummarizer.java:165)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.input(com.lantz.spock.conversations.ConversationRecord)> calls method <com.lantz.spock.conversations.ConversationRecord.messages()> in (ConversationSummarizer.java:170)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.turn(com.lantz.spock.conversations.ConversationMessage)> calls method <com.lantz.spock.conversations.ConversationMessage.content()> in (ConversationSummarizer.java:184)\
+    - Method <com.lantz.spock.assist.ConversationSummarizer.turn(com.lantz.spock.conversations.ConversationMessage)> calls method <com.lantz.spock.conversations.ConversationMessage.role()> in (ConversationSummarizer.java:190)\
+  2. Dependencies of conversations\
+    - Constructor <com.lantz.spock.conversations.ConversationController.<init>(com.lantz.spock.conversations.ConversationStore, com.lantz.spock.assist.ConversationSummarizer)> has parameter of type <com.lantz.spock.assist.ConversationSummarizer> in (ConversationController.java:0)\
+    - Field <com.lantz.spock.conversations.ConversationController.summarizer> has type <com.lantz.spock.assist.ConversationSummarizer> in (ConversationController.java:0)\
+    - Method <com.lantz.spock.conversations.ConversationController.save(java.lang.String, com.lantz.spock.conversations.ConversationController$UpsertRequest)> calls method <com.lantz.spock.assist.ConversationSummarizer.saved(java.lang.String)> in (ConversationController.java:76)
