@@ -144,7 +144,7 @@ public class DictationRelay extends AbstractWebSocketHandler {
     final WebSocket ws = upstreams.remove(session.getId());
     if (ws != null && !ws.isOutputClosed()) {
       // Fire and forget: a failed close leaves nothing to do (the future is not looked at).
-      ws.sendClose(WebSocket.NORMAL_CLOSURE, "");
+      var _ = ws.sendClose(WebSocket.NORMAL_CLOSURE, "");
     }
   }
 

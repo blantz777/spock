@@ -73,7 +73,7 @@ class RouterMcpClientTest {
         .toString();
   }
 
-  private static Reply init(JsonNode req, String session) {
+  private static Reply init(String session) {
     return new Reply(
         200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}", session);
   }
@@ -85,7 +85,7 @@ class RouterMcpClientTest {
         start(
             req ->
                 switch (req.path("method").asText()) {
-                  case "initialize" -> init(req, "S1");
+                  case "initialize" -> init("S1");
                   case "notifications/initialized" -> new Reply(202, "application/json", "", null);
                   default -> Reply.json(toolText("{\"repos\":[\"a\"]}", false));
                 });
@@ -107,7 +107,7 @@ class RouterMcpClientTest {
         start(
             req ->
                 switch (req.path("method").asText()) {
-                  case "initialize" -> init(req, "S" + (++calls[0]));
+                  case "initialize" -> init("S" + (++calls[0]));
                   case "notifications/initialized" -> new Reply(202, "application/json", "", null);
                   default ->
                       sessions.get(sessions.size() - 1).equals("S1")
@@ -125,7 +125,7 @@ class RouterMcpClientTest {
         start(
             req ->
                 switch (req.path("method").asText()) {
-                  case "initialize" -> init(req, "S1");
+                  case "initialize" -> init("S1");
                   case "notifications/initialized" -> new Reply(202, "application/json", "", null);
                   default ->
                       new Reply(
@@ -145,7 +145,7 @@ class RouterMcpClientTest {
         start(
             req -> {
               String method = req.path("method").asText();
-              if (method.equals("initialize")) return init(req, "S1");
+              if (method.equals("initialize")) return init("S1");
               if (method.startsWith("notifications"))
                 return new Reply(202, "application/json", "", null);
               return switch (mode[0]) {
@@ -194,7 +194,7 @@ class RouterMcpClientTest {
         start(
             req ->
                 switch (req.path("method").asText()) {
-                  case "initialize" -> init(req, ++inits[0] == 1 ? "S1" : null);
+                  case "initialize" -> init(++inits[0] == 1 ? "S1" : null);
                   case "notifications/initialized" -> new Reply(202, "application/json", "", null);
                   default ->
                       "S1".equals(sessions.get(sessions.size() - 1))
@@ -216,7 +216,7 @@ class RouterMcpClientTest {
         start(
             req ->
                 switch (req.path("method").asText()) {
-                  case "initialize" -> init(req, "S1");
+                  case "initialize" -> init("S1");
                   case "notifications/initialized" -> new Reply(202, "application/json", "", null);
                   default ->
                       new Reply(
@@ -266,7 +266,7 @@ class RouterMcpClientTest {
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
-              return init(req, "S1");
+              return init("S1");
             });
     Thread.currentThread().interrupt();
     RouterMcpClient.RouterMcpException e =
