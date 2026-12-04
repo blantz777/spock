@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -109,7 +110,7 @@ public class ConversationStore {
       final String id,
       final String title,
       final List<ConversationMessage> messages,
-      final Project project) {
+      final @Nullable Project project) {
     return save(id, title, messages, project, null);
   }
 
@@ -129,8 +130,8 @@ public class ConversationStore {
       final String id,
       final String title,
       final List<ConversationMessage> messages,
-      final Project project,
-      final ModelChoice modelChoice) {
+      final @Nullable Project project,
+      final @Nullable ModelChoice modelChoice) {
     synchronized (this) {
       final Path file = fileFor(id);
       final ConversationRecord record =

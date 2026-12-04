@@ -2,6 +2,7 @@ package com.lantz.spock.conversations;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A text or code file attached to a user message: sent to the model as a fenced block labeled with
@@ -14,7 +15,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record AttachedFile(String path, String content, String blob) {
+public record AttachedFile(String path, String content, @Nullable String blob) {
 
   /**
    * A file attached from the user's computer (no blob id).

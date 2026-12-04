@@ -3,6 +3,7 @@ package com.lantz.spock.conversations;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One persisted chat turn — mirrors the shape the spock chat client sends to the LLM provider
@@ -30,11 +31,11 @@ public record ConversationMessage(
     String content,
     List<String> images,
     List<AttachedFile> files,
-    String model,
-    String provider,
-    String requestId,
-    String feedback,
-    String feedbackNote) {
+    @Nullable String model,
+    @Nullable String provider,
+    @Nullable String requestId,
+    @Nullable String feedback,
+    @Nullable String feedbackNote) {
 
   /** Defaults {@code null} lists to empty and makes them unmodifiable. */
   public ConversationMessage {
@@ -52,7 +53,7 @@ public record ConversationMessage(
    * @param images data-URL strings for any attached images, or {@code null}
    */
   public ConversationMessage(final String role, final String content, final List<String> images) {
-    this(role, content, images, null);
+    this(role, content, images, List.of());
   }
 
   /**
@@ -86,8 +87,8 @@ public record ConversationMessage(
       final String content,
       final List<String> images,
       final List<AttachedFile> files,
-      final String model,
-      final String provider) {
+      final @Nullable String model,
+      final @Nullable String provider) {
     this(role, content, images, files, model, provider, null, null, null);
   }
 }

@@ -2,6 +2,7 @@ package com.lantz.spock.conversations;
 
 import com.lantz.spock.assist.ConversationSummarizer;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -126,7 +127,10 @@ public class ConversationController {
    * @param modelChoice the model the conversation was last using, or {@code null}
    */
   public record UpsertRequest(
-      String title, List<ConversationMessage> messages, Project project, ModelChoice modelChoice) {
+      String title,
+      List<ConversationMessage> messages,
+      @Nullable Project project,
+      @Nullable ModelChoice modelChoice) {
 
     /**
      * A request without a project.

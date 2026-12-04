@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -39,7 +40,7 @@ public class RouterMcpClient {
   private final AtomicLong ids = new AtomicLong();
   private final Object sessionLock = new Object();
   private volatile boolean opened;
-  private volatile String sessionId;
+  private volatile @Nullable String sessionId;
 
   /**
    * Creates the client.
@@ -133,7 +134,7 @@ public class RouterMcpClient {
   }
 
   /** Opens the MCP session on first use (initialize + initialized). */
-  private String session() {
+  private @Nullable String session() {
     synchronized (sessionLock) {
       if (!opened) {
         final ObjectNode params = JSON.createObjectNode().put("protocolVersion", PROTOCOL);
@@ -162,7 +163,7 @@ public class RouterMcpClient {
   }
 
   private HttpResponse<String> post(
-      final ObjectNode body, final String session, final Duration callTimeout) {
+      final ObjectNode body, final @Nullable String session, final Duration callTimeout) {
     final HttpRequest.Builder request =
         HttpRequest.newBuilder(endpoint)
             .timeout(callTimeout)

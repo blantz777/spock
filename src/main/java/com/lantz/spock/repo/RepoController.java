@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Duration;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -101,9 +103,8 @@ public class RepoController {
             .put("files", body.path("files").toString())
             .put("message", body.path("message").asText(""));
     final ResponseEntity<JsonNode> answer = call("git_apply_files", args, applyTimeout);
-    return answer.getBody().has("conflicts")
-        ? ResponseEntity.status(HttpStatus.CONFLICT).body(answer.getBody())
-        : answer;
+    final JsonNode json = Objects.requireNonNull(answer.getBody(), "call() always sets a body");
+    return json.has("conflicts") ? ResponseEntity.status(HttpStatus.CONFLICT).body(json) : answer;
   }
 
   /**
@@ -167,7 +168,7 @@ public class RepoController {
   }
 
   private ResponseEntity<JsonNode> call(
-      final String tool, final ObjectNode args, final Duration callTimeout) {
+      final String tool, final ObjectNode args, final @Nullable Duration callTimeout) {
     try {
       final JsonNode answer =
           callTimeout == null ? mcp.callJson(tool, args) : mcp.callJson(tool, args, callTimeout);

@@ -11,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -164,7 +165,7 @@ public class DictationRelay extends AbstractWebSocketHandler {
     }
 
     @Override
-    public CompletionStage<?> onText(
+    public @Nullable CompletionStage<?> onText(
         final WebSocket ws, final CharSequence data, final boolean last) {
       pending = pending.concat(data.toString());
       if (last) {
@@ -177,14 +178,15 @@ public class DictationRelay extends AbstractWebSocketHandler {
     }
 
     @Override
-    public CompletionStage<?> onBinary(
+    public @Nullable CompletionStage<?> onBinary(
         final WebSocket ws, final ByteBuffer data, final boolean last) {
       ws.request(1);
       return null;
     }
 
     @Override
-    public CompletionStage<?> onClose(final WebSocket ws, final int code, final String reason) {
+    public @Nullable CompletionStage<?> onClose(
+        final WebSocket ws, final int code, final String reason) {
       closeSession(CloseStatus.NORMAL);
       return null;
     }

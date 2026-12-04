@@ -3,6 +3,8 @@ package com.lantz.spock.conversations;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One persisted chat conversation, as stored by {@link ConversationStore} — one JSON file per
@@ -27,10 +29,10 @@ public record ConversationRecord(
     String title,
     List<ConversationMessage> messages,
     long updatedAt,
-    Project project,
-    ModelChoice modelChoice,
-    String summary,
-    Integer summaryMessages) {
+    @Nullable Project project,
+    @Nullable ModelChoice modelChoice,
+    @Nullable String summary,
+    @Nullable Integer summaryMessages) {
 
   /** Defaults a {@code null} {@code messages} list to empty and makes it unmodifiable. */
   public ConversationRecord {
@@ -54,8 +56,8 @@ public record ConversationRecord(
       final String title,
       final List<ConversationMessage> messages,
       final long updatedAt,
-      final Project project,
-      final ModelChoice modelChoice) {
+      final @Nullable Project project,
+      final @Nullable ModelChoice modelChoice) {
     this(id, title, messages, updatedAt, project, modelChoice, null, null);
   }
 
@@ -79,10 +81,11 @@ public record ConversationRecord(
    * @param previous the stored conversation, or {@code null}
    * @return the copy, or this record when {@code previous} has no summary
    */
-  public ConversationRecord keepingSummaryOf(final ConversationRecord previous) {
+  public ConversationRecord keepingSummaryOf(final @Nullable ConversationRecord previous) {
     return previous == null || previous.summary() == null
         ? this
-        : withSummary(previous.summary(), previous.summaryMessages());
+        : withSummary(
+            previous.summary(), Objects.requireNonNullElse(previous.summaryMessages(), 0));
   }
 
   /**
@@ -115,7 +118,7 @@ public record ConversationRecord(
       final String title,
       final List<ConversationMessage> messages,
       final long updatedAt,
-      final Project project) {
+      final @Nullable Project project) {
     this(id, title, messages, updatedAt, project, null);
   }
 }
