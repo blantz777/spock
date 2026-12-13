@@ -1,5 +1,7 @@
 # Spock — chat web app for the private AI cluster
 
+![Spock: a conversation with a code answer, and the list of conversations](docs/screenshot.jpg)
+
 Spock is a React chat app plus a small Spring Boot service (port `cluster.spock.port`, 8083). It
 talks to the cluster router's OpenAI API by default, and to any other OpenAI-compatible provider
 you configure. It used to live inside Ai-router (served at `/chat`). It moved out into its own repo
