@@ -21,6 +21,7 @@ import {
   sanitizeHistory,
 } from "./promptHistory.js";
 import { markdownToHtml } from "./markdown.js";
+import { api } from "./paths.js";
 import { S } from "./styles.js";
 import { MAX_FILE_BYTES, formatSize, isText } from "./attachments.js";
 import Sidebar from "./components/Sidebar.jsx";
@@ -143,7 +144,7 @@ export default class App extends React.Component {
   // the cluster presets follow the cluster file. With no saved settings yet, start on the cluster
   // router with model "auto" rather than on a cloud provider that needs a key.
   loadClusterConfig() {
-    return fetch("/api/config")
+    return fetch(api("api/config"))
       .then((res) => (res.ok ? res.json() : null))
       .then((cfg) => {
         if (!cfg || !cfg.chatBaseUrl) return;
@@ -255,7 +256,7 @@ export default class App extends React.Component {
 
   async loadConversationsRemote() {
     try {
-      const res = await fetch("/api/conversations");
+      const res = await fetch(api("api/conversations"));
       if (!res.ok) return;
       const remote = fromRemoteConversations(await res.json());
       if (!remote) return;

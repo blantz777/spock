@@ -16,7 +16,7 @@ class ConfigControllerTest {
   @Test
   void configGivesTheRouterAndItsOpenAiBaseUrl() {
     assertThat(
-            new ConfigController("http://router:8080/", "https://nas:8444")
+            new ConfigController("http://router:8080/", "https://nas:8444", "/router")
                 .config(new MockHttpServletRequest()))
         .containsEntry("routerUrl", "http://router:8080")
         .containsEntry("chatBaseUrl", "http://router:8080/v1");
@@ -24,18 +24,40 @@ class ConfigControllerTest {
 
   @Test
   void anHttpsPageGetsTheRoutersHttpsAddress() {
-    assertThat(new ConfigController("http://router:8080", "https://nas:8444/").config(https()))
+    assertThat(
+            new ConfigController("http://router:8080", "https://nas:8444/", "/router")
+                .config(https()))
         .containsEntry("routerUrl", "https://nas:8444")
         .containsEntry("chatBaseUrl", "https://nas:8444/v1");
     final MockHttpServletRequest direct = new MockHttpServletRequest();
     direct.setSecure(true);
-    assertThat(new ConfigController("http://router:8080", "https://nas:8444").config(direct))
+    assertThat(
+            new ConfigController("http://router:8080", "https://nas:8444", "/router")
+                .config(direct))
         .containsEntry("routerUrl", "https://nas:8444");
   }
 
   @Test
+  void aPageServedUnderAPathOfAnotherSiteGetsTheRouterOnThatSite() {
+    final MockHttpServletRequest proxied = https();
+    proxied.addHeader("X-Forwarded-Prefix", "/spock");
+    assertThat(
+            new ConfigController("http://router:8080", "https://nas:8444", "/router/")
+                .config(proxied))
+        .containsEntry("routerUrl", "/router")
+        .containsEntry("chatBaseUrl", "/router/v1");
+    // No such path set, or no prefix to speak of: the router's own addresses.
+    assertThat(new ConfigController("http://router:8080", "https://nas:8444", "").config(proxied))
+        .containsEntry("routerUrl", "https://nas:8444");
+    final MockHttpServletRequest blank = new MockHttpServletRequest();
+    blank.addHeader("X-Forwarded-Prefix", " ");
+    assertThat(new ConfigController("http://router:8080", "", null).config(blank))
+        .containsEntry("routerUrl", "http://router:8080");
+  }
+
+  @Test
   void withoutAnHttpsAddressAnHttpsPageStillGetsTheRouter() {
-    assertThat(new ConfigController("http://router:8080", null).config(https()))
+    assertThat(new ConfigController("http://router:8080", null, "/router").config(https()))
         .containsEntry("routerUrl", "http://router:8080");
   }
 }

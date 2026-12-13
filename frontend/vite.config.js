@@ -2,9 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Built by Gradle (npmBuild) into build/frontend/static, which the Spring Boot jar serves at "/".
+// The base is relative, and the page's own requests go through paths.js's api(), so the app also
+// works under a path of a reverse proxy ("/spock/").
 export default defineConfig({
   plugins: [react()],
-  base: '/',
+  base: './',
   server: {
     port: 5173,
     host: true,

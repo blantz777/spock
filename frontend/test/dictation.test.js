@@ -35,6 +35,9 @@ describe('helpers', () => {
   it('builds the socket URL on the page host', () => {
     expect(dictationUrl({ protocol: 'https:', host: 'spock.lan:8443' })).toBe('wss://spock.lan:8443/api/stt');
     expect(dictationUrl({ protocol: 'http:', host: 'localhost:8083' })).toBe('ws://localhost:8083/api/stt');
+    expect(dictationUrl({ protocol: 'http:', host: 'h', pathname: '/index.html' })).toBe('ws://h/api/stt');
+    expect(dictationUrl({ protocol: 'https:', host: 'example.com', pathname: '/spock/' }))
+      .toBe('wss://example.com/spock/api/stt');
   });
 
   it('says why dictation cannot start', () => {

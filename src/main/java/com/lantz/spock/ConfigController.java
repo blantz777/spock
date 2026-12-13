@@ -12,13 +12,17 @@ import org.springframework.web.bind.annotation.RestController;
  * cluster.router.url} in {@code cluster.properties} instead of a URL baked into the bundle. A page
  * served over HTTPS (through the NAS's reverse proxy, which sends {@code X-Forwarded-Proto: https})
  * gets the router's HTTPS address ({@code cluster.router.public-url}) instead, since a browser
- * won't let an HTTPS page call an HTTP one.
+ * won't let an HTTPS page call an HTTP one. A page served under a path of another site ("/spock/",
+ * by a reverse proxy that says so with {@code X-Forwarded-Prefix}) can't reach either address from
+ * outside the LAN: that proxy serves the router's {@code /v1} beside Spock, and the page gets that
+ * path on its own site ({@code spock.router.proxied-path}, "/router").
  */
 @RestController
 public class ConfigController {
 
   private final String routerUrl;
   private final String routerPublicUrl;
+  private final String routerProxiedPath;
 
   /**
    * Creates the controller.
@@ -26,13 +30,17 @@ public class ConfigController {
    * @param routerUrl base URL of the router ({@code cluster.router.url})
    * @param routerPublicUrl the router's HTTPS URL through the reverse proxy ({@code
    *     cluster.router.public-url}); blank for none
+   * @param routerProxiedPath the path a reverse proxy that serves Spock under a path serves the
+   *     router at ({@code spock.router.proxied-path}); blank for none
    */
   @Autowired
   public ConfigController(
       @Value("${cluster.router.url}") final String routerUrl,
-      @Value("${cluster.router.public-url:}") final String routerPublicUrl) {
+      @Value("${cluster.router.public-url:}") final String routerPublicUrl,
+      @Value("${spock.router.proxied-path:/router}") final String routerProxiedPath) {
     this.routerUrl = trim(routerUrl);
     this.routerPublicUrl = trim(routerPublicUrl);
+    this.routerProxiedPath = trim(routerProxiedPath);
   }
 
   private static String trim(final String url) {
@@ -47,8 +55,19 @@ public class ConfigController {
    */
   @GetMapping("/api/config")
   public Map<String, String> config(final HttpServletRequest request) {
-    final String url = secure(request) && !routerPublicUrl.isEmpty() ? routerPublicUrl : routerUrl;
+    final String url;
+    if (proxied(request) && !routerProxiedPath.isEmpty()) {
+      url = routerProxiedPath;
+    } else {
+      url = secure(request) && !routerPublicUrl.isEmpty() ? routerPublicUrl : routerUrl;
+    }
     return Map.of("routerUrl", url, "chatBaseUrl", url + "/v1");
+  }
+
+  /** Whether a reverse proxy serves Spock under a path of its own site ("/spock/"). */
+  private static boolean proxied(final HttpServletRequest request) {
+    final String prefix = request.getHeader("X-Forwarded-Prefix");
+    return prefix != null && !prefix.isBlank();
   }
 
   private static boolean secure(final HttpServletRequest request) {

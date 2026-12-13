@@ -71,9 +71,10 @@ class Pcm16 extends AudioWorkletProcessor {
 registerProcessor('pcm16', Pcm16);
 `;
 
-/** The page's dictation socket, on the page's own host. */
+/** The page's dictation socket, on the page's own host and in the folder the page is served in. */
 export function dictationUrl(location) {
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/stt`;
+  const folder = (location.pathname || '/').replace(/[^/]*$/, '');
+  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${folder}api/stt`;
 }
 
 /** Why dictation can't start on this page, or null when it can. */

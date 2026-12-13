@@ -2,6 +2,7 @@
 // conversation API. No fetching here: App owns the requests and their lifecycle.
 
 import { withFiles } from './attachments.js';
+import { api } from './paths.js';
 import { PRESETS, isClusterProvider } from './providers.js';
 
 /** The base URL without trailing slashes. */
@@ -277,7 +278,7 @@ export function mergeConversations(local, remote) {
 }
 
 /** Spock's title endpoint: a short title from the router's on-device Apple model. */
-export const TITLES_PATH = '/api/titles';
+export const TITLES_PATH = api('api/titles');
 
 /** Characters of the first exchange a title is written from. */
 export const TITLE_SOURCE_CHARS = 2000;
@@ -318,7 +319,7 @@ export function matchesSearch(conv, query) {
 
 /** The path of one conversation in the conversation API. */
 export function conversationPath(id) {
-  return `/api/conversations/${encodeURIComponent(id)}`;
+  return api(`api/conversations/${encodeURIComponent(id)}`);
 }
 
 // Project workspaces: git-agent's read tools, through Spock's server and the router's MCP endpoint.
@@ -329,16 +330,16 @@ export function projectRef(project, path = '') {
 }
 
 /** The URL listing the repos git-agent knows. */
-export const REPOS_PATH = '/api/repos';
+export const REPOS_PATH = api('api/repos');
 
 /** The URL listing a project's files. */
 export function repoFilesPath(project) {
-  return `/api/repo/files?ref=${encodeURIComponent(projectRef(project))}`;
+  return api(`api/repo/files?ref=${encodeURIComponent(projectRef(project))}`);
 }
 
 /** The URL reading one file of a project. */
 export function repoFilePath(project, path) {
-  return `/api/repo/file?ref=${encodeURIComponent(projectRef(project, path))}`;
+  return api(`api/repo/file?ref=${encodeURIComponent(projectRef(project, path))}`);
 }
 
 /** The JSON body of a repo response, or an Error carrying its {error} message. */
@@ -356,7 +357,7 @@ export async function repoJson(response) {
  */
 export function applyRequest(project, files, message) {
   return [
-    '/api/repo/apply',
+    api('api/repo/apply'),
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

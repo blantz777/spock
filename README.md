@@ -103,6 +103,7 @@ canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
 |---|---|
 | `cluster.spock.port` | HTTP port (8083) |
 | `cluster.router.url` | The router; `/api/config` returns it, plus `chatBaseUrl` = `<router>/v1` |
+| `spock.router.proxied-path` | Behind a reverse proxy that serves Spock under a path of another site (`/spock/`, with `X-Forwarded-Prefix` set), `/api/config` returns this path (`/router`) for the router, on the page's own site: the proxy serves the router's `/v1` there. The page's own requests are relative (`paths.js`), so Spock works at the top of a site and under such a path alike |
 | `spock.mcp.timeout-seconds` | One read through the router's MCP endpoint (default 60) |
 | `spock.apply.timeout-seconds` | One apply, build check included (default 900) |
 | `conversations.dir` | Saved conversations, one JSON file per conversation (default `~/ai-env/spock/conversations`; until 2026-11 they lived in the router's `~/.ai-router/conversations`) |

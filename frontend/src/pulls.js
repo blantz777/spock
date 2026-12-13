@@ -1,7 +1,9 @@
 /** git-agent's pull requests: the list Spock shows and the requests that act on one. */
 
+import { api } from './paths.js';
+
 /** The URL listing git-agent's open pull requests in every repo. */
-export const PULLS_PATH = '/api/repo/pulls';
+export const PULLS_PATH = api('api/repo/pulls');
 
 const post = (url, body) => [
   url,
@@ -10,12 +12,12 @@ const post = (url, body) => [
 
 /** The request that closes a pull request unmerged and deletes its branch (git_close_pull). */
 export function closePullRequest(repo, number) {
-  return post('/api/repo/pulls/close', { repo, number });
+  return post(api('api/repo/pulls/close'), { repo, number });
 }
 
 /** The request that asks git-agent to revise a pull request (revise_pr: a /git-agent comment). */
 export function revisePullRequest(repo, number, instructions) {
-  return post('/api/repo/pulls/revise', { repo, number, instructions });
+  return post(api('api/repo/pulls/revise'), { repo, number, instructions });
 }
 
 /** A pull request's checks in words. */
