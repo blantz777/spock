@@ -101,7 +101,7 @@ public class ConversationSummarizer {
    * Notes a save: the conversation is summarized once it has rested {@code idleSeconds}; another
    * save before then starts the wait again.
    *
-   * @param id the saved conversation's id
+   * @param id the saved conversation's id, or its key in the store when it is a signed-in user's
    */
   public void saved(final String id) {
     if (!enabled) {
@@ -120,7 +120,7 @@ public class ConversationSummarizer {
   /**
    * Summarizes a conversation now, if it has messages its summary doesn't cover.
    *
-   * @param id the conversation id
+   * @param id the conversation id, or its key in the store
    */
   void summarize(final String id) {
     pending.remove(id);

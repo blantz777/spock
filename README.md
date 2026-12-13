@@ -107,6 +107,7 @@ canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
 | `spock.mcp.timeout-seconds` | One read through the router's MCP endpoint (default 60) |
 | `spock.apply.timeout-seconds` | One apply, build check included (default 900) |
 | `conversations.dir` | Saved conversations, one JSON file per conversation (default `~/ai-env/spock/conversations`; until 2026-11 they lived in the router's `~/.ai-router/conversations`) |
+| `conversations.owner` | Behind a reverse proxy that signs people in and passes the name on (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`), each name has conversations of its own, in `users/<name>` inside `conversations.dir`. This name's are the ones in `conversations.dir` itself, which a page that isn't signed in (on the LAN) gets too. Set to `brian`, so a local page counts as brian. Blank: every signed-in name has its own. The header is trusted as it comes, so it separates people's conversations; it is not a lock against someone on the LAN who sets it by hand |
 | `management.endpoints.web.exposure.include` | `health`, `info` (build commit for the router's dashboard) and `prometheus` (metrics) |
 
 ## Source layout

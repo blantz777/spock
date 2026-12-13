@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Backend persistence for the spock chat client's conversation list — see {@link
@@ -19,7 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Same-origin relative paths only (no base URL, no auth) — this is the router's own storage for
  * its own bundled chat client, independent of whichever LLM provider the client is configured to
- * talk to for completions.
+ * talk to for completions. Behind a reverse proxy that signs people in and passes the name on
+ * ({@code X-Remote-User}), each name has conversations of its own; without the header they are the
+ * shared ones.
  *
  * <h2>Endpoints</h2>
  *
@@ -34,6 +38,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/conversations")
 public class ConversationController {
+
+  /** The header a reverse proxy gives the signed-in name in. */
+  static final String USER_HEADER = "X-Remote-User";
 
   private final ConversationStore store;
   private final ConversationSummarizer summarizer;
@@ -57,7 +64,16 @@ public class ConversationController {
    */
   @GetMapping
   public List<ConversationRecord> list() {
-    return store.list();
+    return mine().list();
+  }
+
+  // The conversations of whoever the reverse proxy signed in, or the shared ones.
+  private ConversationStore mine() {
+    final String user =
+        RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes web
+            ? web.getRequest().getHeader(USER_HEADER)
+            : null;
+    return store.forUser(user);
   }
 
   /**
@@ -72,9 +88,10 @@ public class ConversationController {
   public ResponseEntity<ConversationRecord> save(
       @PathVariable final String id, @RequestBody final UpsertRequest body) {
     try {
+      final ConversationStore mine = mine();
       final ConversationRecord saved =
-          store.save(id, body.title(), body.messages(), body.project(), body.modelChoice());
-      summarizer.saved(id);
+          mine.save(id, body.title(), body.messages(), body.project(), body.modelChoice());
+      summarizer.saved(mine.key(id));
       return ResponseEntity.ok(saved);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.badRequest().build();
@@ -92,7 +109,7 @@ public class ConversationController {
   public ResponseEntity<ConversationRecord> rename(
       @PathVariable final String id, @RequestBody final RenameRequest body) {
     try {
-      return store
+      return mine()
           .rename(id, body.title())
           .map(ResponseEntity::ok)
           .orElseGet(() -> ResponseEntity.notFound().build());
@@ -110,7 +127,7 @@ public class ConversationController {
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(@PathVariable final String id) {
     try {
-      return store.delete(id)
+      return mine().delete(id)
           ? ResponseEntity.noContent().build()
           : ResponseEntity.notFound().build();
     } catch (IllegalArgumentException e) {

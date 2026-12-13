@@ -432,4 +432,93 @@ class ConversationStoreTest {
           () -> assertTrue(store.rename("bad", "x").isEmpty()));
     }
   }
+
+  @Nested
+  @DisplayName("users")
+  class UsersTest {
+
+    @Test
+    @DisplayName("nobody, and the owner, have the store itself")
+    void nobodyAndTheOwner() {
+      final ConversationStore owned =
+          new ConversationStore(dir.toString(), new ObjectMapper(), " brian ");
+      assertAll(
+          () -> assertSame(store, store.forUser(null)),
+          () -> assertSame(store, store.forUser("  ")),
+          () -> assertSame(owned, owned.forUser("brian")),
+          () -> assertSame(owned, owned.forUser(" brian ")),
+          () -> assertNotSame(owned, owned.forUser("Brian")),
+          () -> assertNotSame(store, store.forUser("brian")),
+          () -> assertEquals("c1", store.key("c1")));
+    }
+
+    @Test
+    @DisplayName("a signed-in user's conversations are in a folder of their own")
+    void aFolderEach() {
+      final ConversationStore ann = store.forUser(" ann ");
+      final ConversationStore bob = store.forUser("bob");
+      store.save("c1", "Shared", List.of(msg("user", "hi")));
+      ann.save("c1", "Ann's", List.of(msg("user", "hi")));
+      ann.save("c2", "Ann's second", List.of(msg("user", "hi")));
+
+      assertAll(
+          () -> assertSame(ann, store.forUser("ann")),
+          () -> assertTrue(Files.isRegularFile(dir.resolve("users/ann/c1.json"))),
+          () -> assertEquals(List.of("Shared"), store.list().stream().map(r -> r.title()).toList()),
+          () -> assertEquals(2, ann.list().size()),
+          () -> assertTrue(bob.list().isEmpty()),
+          () -> assertEquals("Ann's", ann.find("c1").orElseThrow().title()),
+          () -> assertTrue(bob.find("c1").isEmpty()),
+          () -> assertTrue(ann.delete("c2")),
+          () -> assertEquals("Renamed", ann.rename("c1", "Renamed").orElseThrow().title()),
+          () -> assertEquals("Shared", store.find("c1").orElseThrow().title()));
+    }
+
+    @Test
+    @DisplayName("a name becomes a folder that can't leave the store")
+    void namesAsFolders() {
+      assertAll(
+          () -> assertEquals("ann", ConversationStore.folder("ann")),
+          () -> assertEquals("Ann+Lee", ConversationStore.folder("Ann Lee")),
+          () -> assertEquals("a%2Fb", ConversationStore.folder("a/b")),
+          () -> assertEquals("%2E%2E", ConversationStore.folder("..")),
+          () -> assertEquals("al%2A%2Ecom", ConversationStore.folder("al*.com")));
+      store.forUser("../up").save("c1", "T", List.of(msg("user", "hi")));
+      assertTrue(Files.isRegularFile(dir.resolve("users/%2E%2E%2Fup/c1.json")));
+    }
+
+    @Test
+    @DisplayName("the whole store finds and summarizes a user's conversation by its key")
+    void byKey() {
+      final ConversationStore ann = store.forUser("ann");
+      ann.save("c1", "Ann's", List.of(msg("user", "hi"), msg("assistant", "yo")));
+      final String key = ann.key("c1");
+
+      assertEquals("users/ann/c1", key);
+      assertEquals("Ann's", store.find(key).orElseThrow().title());
+      assertEquals("About hi", store.saveSummary(key, "About hi", 2).orElseThrow().summary());
+      assertEquals("About hi", ann.find("c1").orElseThrow().summary());
+      assertTrue(store.find("users/bob/c1").isEmpty());
+    }
+
+    @Test
+    @DisplayName("a key that isn't one is refused")
+    void badKeys() {
+      for (final String key :
+          new String[] {
+            "users/../c1", "users/ann/..", "users/ann/b/c1", "other/ann/c1", "users/ann"
+          }) {
+        assertThrows(IllegalArgumentException.class, () -> store.find(key), key);
+      }
+      assertThrows(IllegalArgumentException.class, () -> store.find(null));
+      assertThrows(
+          IllegalArgumentException.class, () -> store.forUser("ann").find("users/bob/c1x/"));
+      // Only finding and summarizing take a key.
+      assertThrows(
+          IllegalArgumentException.class,
+          () -> store.save("users/ann/c1", "T", List.of(msg("user", "hi"))));
+      assertThrows(IllegalArgumentException.class, () -> store.delete("users/ann/c1"));
+      assertThrows(IllegalArgumentException.class, () -> store.rename("users/ann/c1", "T"));
+    }
+  }
 }

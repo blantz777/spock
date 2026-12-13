@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import com.lantz.spock.assist.ConversationSummarizer;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -15,6 +16,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ConversationController")
@@ -28,6 +32,63 @@ class ConversationControllerTest {
   @BeforeEach
   void setUp() {
     controller = new ConversationController(store, summarizer);
+    lenient().when(store.forUser(any())).thenReturn(store);
+    lenient().when(store.key(anyString())).thenAnswer(call -> call.getArgument(0));
+  }
+
+  @AfterEach
+  void tearDown() {
+    RequestContextHolder.resetRequestAttributes();
+  }
+
+  @Nested
+  @DisplayName("users")
+  class UsersTest {
+
+    @Mock private ConversationStore anns;
+
+    @Test
+    @DisplayName("whoever the proxy signed in has conversations of their own")
+    void aSignedInUser() {
+      final MockHttpServletRequest request = new MockHttpServletRequest();
+      request.addHeader("X-Remote-User", "ann");
+      RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+      when(store.forUser("ann")).thenReturn(anns);
+      final List<ConversationRecord> hers = List.of(record("c9", "Hers"));
+      when(anns.list()).thenReturn(hers);
+      when(anns.key("c1")).thenReturn("users/ann/c1");
+      when(anns.save("c1", "Hello", List.of(), null, null)).thenReturn(record("c1", "Hello"));
+      when(anns.rename("c1", "New")).thenReturn(Optional.of(record("c1", "New")));
+      when(anns.delete("c1")).thenReturn(true);
+
+      assertAll(
+          () -> assertEquals(hers, controller.list()),
+          () ->
+              assertEquals(
+                  HttpStatus.OK,
+                  controller
+                      .save("c1", new ConversationController.UpsertRequest("Hello", List.of()))
+                      .getStatusCode()),
+          () ->
+              assertEquals(
+                  HttpStatus.OK,
+                  controller
+                      .rename("c1", new ConversationController.RenameRequest("New"))
+                      .getStatusCode()),
+          () -> assertEquals(HttpStatus.NO_CONTENT, controller.delete("c1").getStatusCode()));
+      verify(summarizer).saved("users/ann/c1");
+      verify(store, never()).list();
+    }
+
+    @Test
+    @DisplayName("without a request, or without the header, they are the shared ones")
+    void nobody() {
+      controller.list();
+      RequestContextHolder.setRequestAttributes(
+          new ServletRequestAttributes(new MockHttpServletRequest()));
+      controller.list();
+      verify(store, times(2)).forUser(null);
+    }
   }
 
   private ConversationRecord record(final String id, final String title) {
