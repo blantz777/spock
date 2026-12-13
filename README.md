@@ -12,7 +12,10 @@ in 2026-11, and the router now only redirects `/chat` here and allows Spock's or
 Browser ── GET  /                    → the chat page (frontend/, built into the jar)
         ── GET  /api/config          → ConfigController   {routerUrl, chatBaseUrl} from cluster.properties
         ── GET/PUT/PATCH/DELETE /api/conversations[/{id}]
-                                     → ConversationController → ConversationStore (one JSON file each)
+                                     → ConversationController → ConversationStore (one JSON file each,
+                                       a folder per signed-in name: X-Remote-User)
+        ── WS   /api/stt, GET /api/stt/health
+                                     → DictationRelay → stt-serve (speech to text for the 🎤)
         ── GET  /api/repos, /api/repo/files, /api/repo/file, /api/repo/pulls;
            POST /api/repo/apply, /api/repo/pulls/close, /api/repo/pulls/revise
                                      → RepoController → RouterMcpClient → <router>/mcp
@@ -26,6 +29,31 @@ Browser ── GET  /                    → the chat page (frontend/, built int
 
 Chat requests go from the browser straight to the provider. The service only serves the page, the
 default provider settings, and the durable copy of saved conversations.
+
+## Behind a reverse proxy, under a path
+
+Spock also runs under a path of another site: Apache on `www.blantz.net` serves it at `/spock/`,
+signed in with Basic auth. Nothing is set per site; what makes it work:
+
+- **Relative paths.** The page's own requests and built files are relative to the folder the page
+  is served in (`frontend/src/paths.js`, Vite `base: './'`), and the dictation socket is opened in
+  that folder too.
+- **The router on the same site.** When a request carries `X-Forwarded-Prefix`, `/api/config`
+  answers with `spock.router.proxied-path` (`/router`) + `/v1` for the router, so the browser
+  reaches it through the same proxy, which passes `/router/v1/` on to the router's `/v1/`.
+- **A name per person.** The proxy passes the signed-in name on as `X-Remote-User`, and each name
+  has conversations of its own (`conversations.owner`, below). Names are taken as typed: Apache
+  treats `brian` and `Brian` as two people.
+
+What the proxy has to do (Apache directives in brackets):
+
+| For | The proxy must |
+|---|---|
+| `/spock/` | pass it on to `http://<defiant>:8083/` with WebSocket upgrade (`ProxyPass … upgrade=websocket`), set `X-Forwarded-Prefix: /spock` and `X-Forwarded-Proto: https`, and set `X-Remote-User` from the signed-in name (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`) |
+| `/spock/api/stt` | let it through without the sign-in (`Require all granted`): browsers don't send Basic auth on a WebSocket. Drop `Origin` on it and on `/router/v1/` (`RequestHeader unset Origin`): Spock and the router answer 403 to an origin they don't know. This leaves the speech relay open to anyone who finds the address |
+| `/router/v1/` | pass it on to the router's `/v1/`, behind the same sign-in |
+
+The microphone needs HTTPS, which the proxy provides. On the LAN Spock is used directly, as before.
 
 ## Features
 
@@ -117,19 +145,30 @@ canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
 ```
 src/main/java/com/lantz/spock/
 ├── SpockApplication.java                 Spring Boot entry
-├── ConfigController.java                 GET /api/config
+├── ConfigController.java                 GET /api/config (the router's address; its path on the
+│                                         page's own site behind a reverse proxy)
 ├── repo/
 │   ├── RepoController.java               /api/repos, /api/repo/files, /api/repo/file,
 │   │                                     /api/repo/apply, /api/repo/pulls, /api/repo/pulls/close,
 │   │                                     /api/repo/pulls/revise
 │   └── RouterMcpClient.java              calls tools on the router's /mcp (one reused MCP session)
-└── conversations/
-    ├── ConversationController.java       list / put / rename / delete
-    ├── ConversationStore.java            JSON files under conversations.dir
-    ├── ConversationRecord.java           id, title, messages, updatedAt, project
-    ├── Project.java                      repo, branch
-    ├── AttachedFile.java                 path, content, blob
-    └── ConversationMessage.java          role, content, images, files
+├── conversations/
+│   ├── ConversationController.java       list / put / rename / delete, for the request's
+│   │                                     X-Remote-User
+│   ├── ConversationStore.java            JSON files under conversations.dir; forUser(name) is the
+│   │                                     store of users/<name>
+│   ├── ConversationRecord.java           id, title, messages, updatedAt, project, summary
+│   ├── Project.java                      repo, branch
+│   ├── ModelChoice.java                  the provider and model a conversation uses
+│   ├── AttachedFile.java                 path, content, blob
+│   └── ConversationMessage.java          role, content, images, files, requestId, feedback
+├── assist/
+│   ├── AppleAssistant.java               asks Apple's on-device model through the router ("apple")
+│   ├── TitleController.java              POST /api/titles
+│   └── ConversationSummarizer.java       one-line summaries of conversations at rest
+└── speech/
+    ├── DictationConfig.java              the /api/stt WebSocket and its health check
+    └── DictationRelay.java               relays the microphone's audio to stt-serve
 frontend/                                 React 18 + Vite app (see frontend/README.md)
 deploy/com.lantz.spock.plist              launchd system daemon
 deploy.sh / restart.sh / run.sh           deploy, restart, foreground run
