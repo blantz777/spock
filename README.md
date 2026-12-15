@@ -50,10 +50,35 @@ What the proxy has to do (Apache directives in brackets):
 | For | The proxy must |
 |---|---|
 | `/spock/` | pass it on to `http://<defiant>:8083/` with WebSocket upgrade (`ProxyPass … upgrade=websocket`), set `X-Forwarded-Prefix: /spock` and `X-Forwarded-Proto: https`, and set `X-Remote-User` from the signed-in name (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`) |
-| `/spock/api/stt` | let it through without the sign-in (`Require all granted`): browsers don't send Basic auth on a WebSocket. Drop `Origin` on it and on `/router/v1/` (`RequestHeader unset Origin`): Spock and the router answer 403 to an origin they don't know. This leaves the speech relay open to anyone who finds the address |
+| `/spock/api/stt` | let exactly this path through without the sign-in (`<Location /spock/api/stt>` with `Require all granted`): browsers don't send Basic auth on a WebSocket. Spock guards it itself (below). Don't drop `Origin` on it; name the site in `spock.stt.allowed-origins` instead |
+| `/router/v1/` | drop `Origin` (`RequestHeader unset Origin`): the router answers 403 to an origin it doesn't know |
 | `/router/v1/` | pass it on to the router's `/v1/`, behind the same sign-in |
 
 The microphone needs HTTPS, which the proxy provides. On the LAN Spock is used directly, as before.
+
+**The dictation socket's own guard (spock#19).** The socket is the one path the proxy's sign-in
+doesn't cover, so Spock checks it:
+
+- **A ticket.** The page asks `POST /api/dictation/ticket` first, an ordinary request the sign-in
+  does cover, and opens the socket with `?ticket=…`. A ticket works once, within 60 seconds; a
+  socket without a good one gets 403. So only a signed-in page (or one on the LAN) can start a
+  dictation. The ticket path must stay behind the sign-in: keep it out of the socket's `Location`
+  (`/api/dictation/…`, not under `/api/stt`).
+- **Limits.** One dictation per person at a time (a new one ends the one before; the person is the
+  signed-in name, or `local` on the LAN), at most `spock.stt.max-sessions` (4) at once, and one that
+  sends nothing for `spock.stt.idle-timeout` (30 s) or runs longer than `spock.stt.max-length`
+  (10 min) is closed, with stt-serve's session.
+- **Origin.** The socket takes Spock's own addresses (`cluster.spock.url`,
+  `cluster.spock.public-url`) and the sites in `spock.stt.allowed-origins` (for the proxy above:
+  `https://www.blantz.net`). A proxy that strips `Origin` makes this check pass for any page, so
+  set the property and stop stripping it.
+
+`/api/stt/health` sits under the open path too; it answers up or down and nothing else.
+
+**Pictures in answers.** Every response carries `Content-Security-Policy: img-src 'self' data:
+blob:` plus the router's addresses (which serve generated pictures). An answer is Markdown from a
+model, and a web page it read can plant an image whose address carries the chat's text to another
+site; the browser now refuses to load it (`ImagePolicyFilter`).
 
 ## Features
 

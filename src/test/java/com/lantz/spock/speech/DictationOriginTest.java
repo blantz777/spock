@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.net.http.WebSocketHandshakeException;
 import java.util.concurrent.ExecutionException;
@@ -34,13 +36,78 @@ class DictationOriginTest {
 
   @LocalServerPort private int port;
   @Autowired private DictationConfig config;
+  @Autowired private DictationTickets tickets;
 
   private WebSocket open(final String origin) throws Exception {
     return HttpClient.newHttpClient()
         .newWebSocketBuilder()
         .header("Origin", origin)
-        .buildAsync(URI.create("ws://localhost:" + port + "/api/stt"), new WebSocket.Listener() {})
+        .buildAsync(
+            URI.create("ws://localhost:" + port + "/api/stt?ticket=" + tickets.issue("someone")),
+            new WebSocket.Listener() {})
         .get(5, TimeUnit.SECONDS);
+  }
+
+  private HttpResponse<String> askForTicket(final String... headers) throws Exception {
+    final HttpRequest.Builder request =
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/dictation/ticket"))
+            .POST(HttpRequest.BodyPublishers.noBody());
+    if (headers.length > 0) request.headers(headers);
+    return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  private static String ticketIn(final HttpResponse<String> response) {
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.body()).startsWith("{\"ticket\":\"").endsWith("\"}");
+    return response.body().substring(11, response.body().length() - 2);
+  }
+
+  @Test
+  void aSocketNeedsATicket_andATicketWorksOnce() throws Exception {
+    final String ticket = ticketIn(askForTicket());
+    final URI socket = URI.create("ws://localhost:" + port + "/api/stt?ticket=" + ticket);
+    HttpClient.newHttpClient()
+        .newWebSocketBuilder()
+        .buildAsync(socket, new WebSocket.Listener() {})
+        .get(5, TimeUnit.SECONDS)
+        .abort();
+    for (final URI refused :
+        new URI[] {
+          socket,
+          URI.create("ws://localhost:" + port + "/api/stt"),
+          URI.create("ws://localhost:" + port + "/api/stt?ticket=made-up")
+        }) {
+      assertThatThrownBy(
+              () ->
+                  HttpClient.newHttpClient()
+                      .newWebSocketBuilder()
+                      .buildAsync(refused, new WebSocket.Listener() {})
+                      .get(5, TimeUnit.SECONDS))
+          .isInstanceOf(ExecutionException.class)
+          .cause()
+          .isInstanceOf(WebSocketHandshakeException.class)
+          .satisfies(
+              e ->
+                  assertThat(((WebSocketHandshakeException) e).getResponse().statusCode())
+                      .isEqualTo(403));
+    }
+  }
+
+  @Test
+  void aTicketIsForTheSignedInName_orTheHomeNetwork() throws Exception {
+    assertThat(tickets.redeem(ticketIn(askForTicket("X-Remote-User", " brian "))))
+        .contains("brian");
+    assertThat(tickets.redeem(ticketIn(askForTicket("X-Remote-User", " "))))
+        .contains(DictationConfig.LOCAL);
+    final HttpResponse<String> plain = askForTicket();
+    assertThat(tickets.redeem(ticketIn(plain))).contains(DictationConfig.LOCAL);
+    assertThat(plain.headers().firstValue("Content-Security-Policy").orElse(""))
+        .startsWith("img-src 'self' data: blob:");
+  }
+
+  @Test
+  void theTicketCheckDoesNothingOnceTheSocketIsOpen() {
+    new DictationConfig.TicketCheck(tickets).afterHandshake(null, null, null, null);
   }
 
   @Test

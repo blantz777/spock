@@ -24,9 +24,13 @@ import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -169,10 +173,13 @@ class DictationRelayTest {
     final DictationRelay relay = relay();
     assertThat(relay.reachable()).isTrue();
     verify(upstream).abort();
-    final var up = new DictationConfig(relay, "", null).health();
+    final var up = new DictationConfig(relay, new DictationTickets(), "", null, "").health();
     assertThat(up.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(up.getBody()).containsEntry("up", true).containsEntry("enabled", true);
-    final var down = new DictationConfig(new DictationRelay("", (uri, l) -> null), "", "").health();
+    final var down =
+        new DictationConfig(
+                new DictationRelay("", (uri, l) -> null), new DictationTickets(), "", "", "")
+            .health();
     assertThat(down.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
   }
 
@@ -287,10 +294,139 @@ class DictationRelayTest {
   @Test
   void origins_areSpocksAddressesWithoutTrailingSlashes() {
     final DictationRelay relay = relay();
-    assertThat(new DictationConfig(relay, " http://spock:8083// ", "https://nas:8443/").origins())
+    final DictationTickets tickets = new DictationTickets();
+    assertThat(
+            new DictationConfig(relay, tickets, " http://spock:8083// ", "https://nas:8443/", "")
+                .origins())
         .containsExactly("http://spock:8083", "https://nas:8443");
-    assertThat(new DictationConfig(relay, null, "  ").origins()).isEmpty();
-    assertThat(new DictationConfig(relay, "", "https://nas:8443").origins())
-        .containsExactly("https://nas:8443");
+    assertThat(new DictationConfig(relay, tickets, null, "  ", " ").origins()).isEmpty();
+    assertThat(
+            new DictationConfig(
+                    relay, tickets, "", "https://nas:8443", "https://www.example.net/ , ,http://a")
+                .origins())
+        .containsExactly("https://nas:8443", "https://www.example.net", "http://a");
+  }
+
+  // -- limits (spock#19) --
+
+  private final AtomicLong now = new AtomicLong(1_000_000);
+
+  private DictationRelay limited(final int max) {
+    return new DictationRelay(
+        URL,
+        (uri, l) -> CompletableFuture.completedFuture(upstream),
+        new DictationRelay.Limits(max, Duration.ofSeconds(30), Duration.ofMinutes(10)),
+        now::get);
+  }
+
+  private static WebSocketSession browserOf(final String id, final Object user) {
+    final WebSocketSession session = mock(WebSocketSession.class);
+    when(session.getId()).thenReturn(id);
+    when(session.isOpen()).thenReturn(true);
+    final Map<String, Object> attributes = new HashMap<>();
+    if (user != null) attributes.put(DictationConfig.USER, user);
+    when(session.getAttributes()).thenReturn(attributes);
+    return session;
+  }
+
+  @Test
+  void aNewDictation_endsTheSamePersonsOldOne_andNoOneElses() throws Exception {
+    final DictationRelay relay = limited(4);
+    final WebSocketSession first = browserOf("a", "brian");
+    final WebSocketSession other = browserOf("b", "pat");
+    final WebSocketSession second = browserOf("c", "brian");
+    relay.afterConnectionEstablished(first);
+    relay.afterConnectionEstablished(other);
+    assertThat(relay.running()).isEqualTo(2);
+
+    relay.afterConnectionEstablished(second);
+    verify(first).close(CloseStatus.POLICY_VIOLATION);
+    verify(other, never()).close(any());
+    verify(upstream, times(1)).sendClose(WebSocket.NORMAL_CLOSURE, "");
+    assertThat(relay.running()).isEqualTo(2);
+  }
+
+  @Test
+  void aSocketWithoutAName_isTheHomeNetworks() throws Exception {
+    final DictationRelay relay = limited(4);
+    final WebSocketSession unnamed = browserOf("a", null);
+    final WebSocketSession odd = browserOf("b", 42);
+    relay.afterConnectionEstablished(unnamed);
+    relay.afterConnectionEstablished(odd);
+    verify(unnamed).close(CloseStatus.POLICY_VIOLATION);
+    assertThat(relay.running()).isEqualTo(1);
+  }
+
+  @Test
+  void pastTheCap_aDictationIsRefused() throws Exception {
+    final DictationRelay relay = limited(2);
+    relay.afterConnectionEstablished(browserOf("a", "one"));
+    relay.afterConnectionEstablished(browserOf("b", "two"));
+    final WebSocketSession third = browserOf("c", "three");
+    relay.afterConnectionEstablished(third);
+    verify(third).sendMessage(new TextMessage(DictationRelay.BUSY));
+    verify(third).close(CloseStatus.SERVICE_OVERLOAD);
+    assertThat(relay.running()).isEqualTo(2);
+  }
+
+  @Test
+  void sweep_closesTheIdleAndTheTooLong_andLeavesTheRest() throws Exception {
+    final DictationRelay relay = limited(4);
+    final WebSocketSession quiet = browserOf("a", "quiet");
+    final WebSocketSession talking = browserOf("b", "talking");
+    relay.afterConnectionEstablished(quiet);
+    relay.afterConnectionEstablished(talking);
+
+    now.addAndGet(30_000);
+    relay.sweep();
+    verify(quiet, never()).close(any());
+
+    relay.handleBinaryMessage(talking, new BinaryMessage(new byte[] {1}));
+    now.addAndGet(1);
+    relay.sweep();
+    verify(quiet).close(CloseStatus.GOING_AWAY);
+    verify(talking, never()).close(any());
+    assertThat(relay.running()).isEqualTo(1);
+
+    // Still talking, but past the longest a dictation may run.
+    for (int i = 0; i < 18; i++) {
+      now.addAndGet(30_000);
+      relay.handleTextMessage(talking, new TextMessage("x"));
+      relay.sweep();
+    }
+    now.addAndGet(29_999); // ten minutes to the millisecond
+    relay.handleTextMessage(talking, new TextMessage("x"));
+    relay.sweep();
+    verify(talking, never()).close(any());
+    now.addAndGet(1);
+    relay.handleTextMessage(talking, new TextMessage("x"));
+    relay.sweep();
+    verify(talking).close(CloseStatus.GOING_AWAY);
+    assertThat(relay.running()).isZero();
+  }
+
+  @Test
+  void endingADictation_survivesABrowserAlreadyGoneOrFailing() throws Exception {
+    final DictationRelay relay = limited(4);
+    final WebSocketSession gone = browserOf("a", "gone");
+    final WebSocketSession failing = browserOf("b", "failing");
+    relay.afterConnectionEstablished(gone);
+    relay.afterConnectionEstablished(failing);
+    when(gone.isOpen()).thenReturn(false);
+    doThrow(new IOException("broken")).when(failing).close(any());
+    now.addAndGet(31_000);
+    relay.sweep();
+    verify(gone, never()).close(any());
+    verify(failing).close(CloseStatus.GOING_AWAY);
+    assertThat(relay.running()).isZero();
+  }
+
+  @Test
+  void theServicesOwnRelay_takesItsLimitsFromSettings() {
+    final DictationRelay relay =
+        new DictationRelay("", 1, Duration.ofSeconds(5), Duration.ofMinutes(1));
+    assertThat(relay.enabled()).isFalse();
+    relay.sweep();
+    assertThat(relay.running()).isZero();
   }
 }

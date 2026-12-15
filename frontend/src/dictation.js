@@ -77,6 +77,17 @@ export function dictationUrl(location) {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${folder}api/stt`;
 }
 
+/**
+ * Asks Spock for a ticket for one dictation socket (spock#19). The socket itself can't carry a
+ * reverse proxy's sign-in, but this request does, so only a signed-in page gets a ticket.
+ */
+export async function fetchTicket(location, fetchFn = fetch) {
+  const folder = (location.pathname || '/').replace(/[^/]*$/, '');
+  const res = await fetchFn(`${folder}api/dictation/ticket`, { method: 'POST' });
+  if (!res.ok) throw new Error(`ticket: ${res.status}`);
+  return (await res.json()).ticket;
+}
+
 /** Why dictation can't start on this page, or null when it can. */
 export function dictationBlocker(win) {
   if (!win.isSecureContext) {
@@ -100,9 +111,15 @@ export function joinWords(before, words) {
  * stops recording and lets the last words arrive, {@link #cancel} drops them.
  */
 export class Dictation {
-  constructor({ win = window, createSocket = (url) => new WebSocket(url), stopWait = 5000 } = {}) {
+  constructor({
+    win = window,
+    createSocket = (url) => new WebSocket(url),
+    getTicket = fetchTicket,
+    stopWait = 5000,
+  } = {}) {
     this.win = win;
     this.createSocket = createSocket;
+    this.getTicket = getTicket;
     this.stopWait = stopWait;
     this.active = null;
   }
@@ -135,7 +152,16 @@ export class Dictation {
       finish();
     };
 
-    const socket = this.createSocket(dictationUrl(this.win.location));
+    let ticket;
+    try {
+      ticket = await this.getTicket(this.win.location);
+    } catch {
+      return fail("Dictation isn't available: Spock didn't let this page start it.");
+    }
+    if (run.ended) return undefined;
+    const socket = this.createSocket(
+      `${dictationUrl(this.win.location)}?ticket=${encodeURIComponent(ticket)}`,
+    );
     run.socket = socket;
     socket.binaryType = 'arraybuffer';
     socket.onopen = () => {

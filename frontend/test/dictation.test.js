@@ -6,6 +6,7 @@ import {
   WORKLET,
   dictationBlocker,
   dictationUrl,
+  fetchTicket,
   joinWords,
 } from '../src/dictation.js';
 
@@ -55,7 +56,7 @@ describe('helpers', () => {
   });
 });
 
-function fakes({ micError, addModuleError } = {}) {
+function fakes({ micError, addModuleError, ticketError } = {}) {
   const sockets = [];
   const track = { stop: vi.fn() };
   const contexts = [];
@@ -120,8 +121,17 @@ function fakes({ micError, addModuleError } = {}) {
     AudioWorkletNode,
     URL: { createObjectURL: () => 'blob:w', revokeObjectURL: vi.fn() },
   };
-  const dictation = new Dictation({ win, createSocket: (url) => new FakeSocket(url), stopWait: 20 });
-  return { dictation, sockets, track, contexts, nodes, win };
+  const getTicket = vi.fn(async () => {
+    if (ticketError) throw ticketError;
+    return 't k';
+  });
+  const dictation = new Dictation({
+    win,
+    createSocket: (url) => new FakeSocket(url),
+    getTicket,
+    stopWait: 20,
+  });
+  return { dictation, sockets, track, contexts, nodes, win, getTicket };
 }
 
 const handlers = () => ({ onPartial: vi.fn(), onFinal: vi.fn(), onError: vi.fn(), onEnd: vi.fn() });
@@ -133,7 +143,7 @@ describe('Dictation', () => {
     await f.dictation.start(h);
     expect(f.dictation.listening).toBe(true);
     const [socket] = f.sockets;
-    expect(socket.url).toBe('ws://localhost:8083/api/stt');
+    expect(socket.url).toBe('ws://localhost:8083/api/stt?ticket=t%20k');
     const [node] = f.nodes;
     expect(f.contexts[0].source.connect).toHaveBeenCalledWith(node);
     node.port.onmessage({ data: 'early' });
@@ -222,12 +232,23 @@ describe('Dictation', () => {
     const f = fakes();
     const h = handlers();
     const starting = f.dictation.start(h);
+    await new Promise((r) => setTimeout(r, 0));
     f.dictation.cancel();
     await starting;
     expect(f.track.stop).toHaveBeenCalled();
     f.sockets[0].message({ type: 'final', text: 'ignored' });
     expect(h.onFinal).not.toHaveBeenCalled();
     expect(h.onEnd).toHaveBeenCalledTimes(1);
+
+    // Cancelled while the ticket is on its way: no socket is ever opened.
+    const early = fakes();
+    const he = handlers();
+    const waiting = early.dictation.start(he);
+    early.dictation.cancel();
+    await waiting;
+    expect(early.sockets).toHaveLength(0);
+    expect(he.onEnd).toHaveBeenCalledTimes(1);
+    expect(he.onError).not.toHaveBeenCalled();
 
     const g = fakes({});
     const h1 = handlers();
@@ -258,6 +279,33 @@ describe('Dictation', () => {
     release();
     await starting;
     expect(f.nodes).toHaveLength(0);
+  });
+
+  it('opens the socket with the ticket Spock gave, and says so when it gives none', async () => {
+    const f = fakes();
+    await f.dictation.start(handlers());
+    expect(f.getTicket).toHaveBeenCalledWith(f.win.location);
+    expect(f.sockets[0].url).toBe('ws://localhost:8083/api/stt?ticket=t%20k');
+
+    const g = fakes({ ticketError: new Error('ticket: 401') });
+    const h = handlers();
+    await g.dictation.start(h);
+    expect(g.sockets).toHaveLength(0);
+    expect(h.onError).toHaveBeenCalledWith(
+      "Dictation isn't available: Spock didn't let this page start it.",
+    );
+    expect(h.onEnd).toHaveBeenCalledTimes(1);
+    expect(g.dictation.listening).toBe(false);
+  });
+
+  it('asks for a ticket in the folder the page is served in', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, json: async () => ({ ticket: 'abc' }) }));
+    expect(await fetchTicket({ pathname: '/spock/index.html' }, fetchFn)).toBe('abc');
+    expect(fetchFn).toHaveBeenCalledWith('/spock/api/dictation/ticket', { method: 'POST' });
+    expect(await fetchTicket({}, fetchFn)).toBe('abc');
+    expect(fetchFn).toHaveBeenLastCalledWith('/api/dictation/ticket', { method: 'POST' });
+    const refused = vi.fn(async () => ({ ok: false, status: 401 }));
+    await expect(fetchTicket({ pathname: '/' }, refused)).rejects.toThrow('ticket: 401');
   });
 
   it('uses the browser by default', () => {
