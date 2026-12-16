@@ -91,7 +91,7 @@ public class DictationConfig implements WebSocketConfigurer {
 
   /**
    * A ticket for one dictation socket, for the signed-in name the reverse proxy passes on ({@code
-   * X-Remote-User}) or the home network's page.
+   * X-Remote-User}) or the owner's page on this machine.
    *
    * @param request the page's request
    * @return {@code {"ticket"}}

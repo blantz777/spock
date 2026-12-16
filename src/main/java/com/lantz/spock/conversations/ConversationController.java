@@ -23,7 +23,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * its own bundled chat client, independent of whichever LLM provider the client is configured to
  * talk to for completions. Behind a reverse proxy that signs people in and passes the name on
  * ({@code X-Remote-User}), each name has conversations of its own; without the header they are the
- * shared ones.
+ * owner's. Who may send a request with or without the header is the {@code OwnerGate}'s to say.
  *
  * <h2>Endpoints</h2>
  *

@@ -44,6 +44,12 @@ signed in with Basic auth. Nothing is set per site; what makes it work:
 - **A name per person.** The proxy passes the signed-in name on as `X-Remote-User`, and each name
   has conversations of its own (`conversations.owner`, below). Names are taken as typed: Apache
   treats `brian` and `Brian` as two people.
+- **Who may ask at all (cluster-build#44).** `/api/**` answers a request from defiant itself (the
+  owner: a browser there, or `ssh -L 8083:localhost:8083 defiant`), and a request from a reverse
+  proxy named in `cluster.web.proxies` (cluster.properties) that carries a signed-in name.
+  Everything else gets 403, so another machine on the home network can neither read the owner's
+  conversations nor pass itself off as a name. At home, use the signed-in address. A request whose
+  `Host` is not one of `cluster.web.hosts`, or whose `Origin` is another site, gets 421.
 
 What the proxy has to do (Apache directives in brackets):
 
@@ -61,11 +67,11 @@ doesn't cover, so Spock checks it:
 
 - **A ticket.** The page asks `POST /api/dictation/ticket` first, an ordinary request the sign-in
   does cover, and opens the socket with `?ticket=…`. A ticket works once, within 60 seconds; a
-  socket without a good one gets 403. So only a signed-in page (or one on the LAN) can start a
+  socket without a good one gets 403. So only a signed-in page (or the owner's on defiant) can start a
   dictation. The ticket path must stay behind the sign-in: keep it out of the socket's `Location`
   (`/api/dictation/…`, not under `/api/stt`).
 - **Limits.** One dictation per person at a time (a new one ends the one before; the person is the
-  signed-in name, or `local` on the LAN), at most `spock.stt.max-sessions` (4) at once, and one that
+  signed-in name, or `local` for the owner on defiant), at most `spock.stt.max-sessions` (4) at once, and one that
   sends nothing for `spock.stt.idle-timeout` (30 s) or runs longer than `spock.stt.max-length`
   (10 min) is closed, with stt-serve's session.
 - **Origin.** The socket takes Spock's own addresses (`cluster.spock.url`,
@@ -162,7 +168,7 @@ canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
 | `spock.mcp.timeout-seconds` | One read through the router's MCP endpoint (default 60) |
 | `spock.apply.timeout-seconds` | One apply, build check included (default 900) |
 | `conversations.dir` | Saved conversations, one JSON file per conversation (default `~/ai-env/spock/conversations`; until 2026-11 they lived in the router's `~/.ai-router/conversations`) |
-| `conversations.owner` | Behind a reverse proxy that signs people in and passes the name on (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`), each name has conversations of its own, in `users/<name>` inside `conversations.dir`. This name's are the ones in `conversations.dir` itself, which a page that isn't signed in (on the LAN) gets too. Set to `brian`, so a local page counts as brian. Blank: every signed-in name has its own. The header is trusted as it comes, so it separates people's conversations; it is not a lock against someone on the LAN who sets it by hand |
+| `conversations.owner` | Behind a reverse proxy that signs people in and passes the name on (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`), each name has conversations of its own, in `users/<name>` inside `conversations.dir`. This name's are the ones in `conversations.dir` itself, which the page on defiant itself (no name) gets too. Set to `brian`, so that page counts as brian. Blank: every signed-in name has its own. The header is believed only from the reverse proxies in `cluster.web.proxies` and from defiant itself (`OwnerGate`) |
 | `management.endpoints.web.exposure.include` | `health`, `info` (build commit for the router's dashboard) and `prometheus` (metrics) |
 
 ## Source layout

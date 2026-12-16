@@ -32,6 +32,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'    // dictation relay (spock#13)
     implementation 'com.lantz:cloud-chat:1.0.1-SNAPSHOT'    // titles and summaries: the router's apple model
+    // HomeNetwork (is a request from this machine) and the Host check (cluster-build#44)
+    implementation 'com.lantz:app-commons:1.0.0-SNAPSHOT'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'    // @AutoConfigureRestTestClient
 }
