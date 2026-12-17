@@ -48,7 +48,9 @@ signed in with Basic auth. Nothing is set per site; what makes it work:
   owner: a browser there, or `ssh -L 8083:localhost:8083 defiant`), and a request from a reverse
   proxy named in `cluster.web.proxies` (cluster.properties) that carries a signed-in name.
   Everything else gets 403, so another machine on the home network can neither read the owner's
-  conversations nor pass itself off as a name. At home, use the signed-in address. A request whose
+  conversations nor pass itself off as a name. At home, use the signed-in address, or name the
+  device's reserved address in `cluster.web.trusted` (cluster.properties, cluster-build#69): a
+  request from there counts as one from defiant itself. A request whose
   `Host` is not one of `cluster.web.hosts`, or whose `Origin` is another site, gets 421.
 
 What the proxy has to do (Apache directives in brackets):
