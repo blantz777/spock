@@ -20,7 +20,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /** The dictation socket takes Spock's own addresses, the HTTPS proxy's among them, and no other. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// cluster.config is set here, not among the dynamic properties below: those arrive after
+// application.properties has imported the installed cluster.properties, whose cluster.web.hosts
+// then has the Host check refuse this test's made-up addresses (421).
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "cluster.config=/nonexistent/cluster.properties")
 class DictationOriginTest {
 
   @TempDir static java.nio.file.Path conversations;
@@ -28,7 +33,6 @@ class DictationOriginTest {
   @DynamicPropertySource
   static void props(final DynamicPropertyRegistry registry) {
     registry.add("conversations.dir", conversations::toString);
-    registry.add("cluster.config", () -> "/nonexistent/cluster.properties");
     registry.add("cluster.spock.url", () -> "http://spock:8083");
     registry.add("cluster.spock.public-url", () -> "https://nas:8443/");
     registry.add("spock.stt.url", () -> "");
