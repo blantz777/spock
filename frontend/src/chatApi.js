@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Request building and response parsing for the OpenAI-compatible chat API and the Spock
 // conversation API. No fetching here: App owns the requests and their lifecycle.
 

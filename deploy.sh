@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Checks and builds Spock (Java + frontend), copies run.sh to ~/ai-env/spock and cluster-build's
 # cluster.properties to ~/ai-env/cluster; cluster-build/ops/activate.sh
 # puts the jar there (keeping the previous releases), restarts it and smoke-tests it (a failure rolls back). SKIP_CHECKS=1 skips the checks. Any failed step stops the script.

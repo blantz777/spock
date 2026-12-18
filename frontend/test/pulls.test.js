@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 import { describe, expect, it } from 'vitest';
 import {
   PULLS_PATH,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Arrow-key prompt history for the composer, like a shell history.
 
 export const PROMPT_HISTORY_LIMIT = 100;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Spock's own paths, from the folder its page is served in, so the app works at the top of a site
 // and under a path of a reverse proxy ("/spock/") alike.
 

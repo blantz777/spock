@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 /**
  * Finds the files an answer changes and lays out side-by-side diffs. An answer changes a file when
  * it has a fenced code block whose info string names a known file — "```java src/A.java", or just

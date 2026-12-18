@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Provider presets — every entry is an OpenAI-compatible /v1 endpoint.
 export const PRESETS = {
   openai: {

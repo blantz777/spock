@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Starts Spock in the foreground (launchd supervises it: deploy/com.lantz.spock.plist).
 # Runs the jar next to this script (deployed: ~/ai-env/spock) or build/libs (dev).
 set -euo pipefail

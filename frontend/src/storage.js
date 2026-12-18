@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // localStorage helpers. Every read and write is best-effort: malformed JSON, a blocked storage
 // accessor, or a full quota is swallowed, since nothing the app keeps there is essential.
 

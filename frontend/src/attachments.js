@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 /**
  * Text and code file attachments: limits, the language tag for a path, and the fenced blocks a
  * message's files become in the request. A block's info string is "<language> <path>", which is

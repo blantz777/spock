@@ -209,3 +209,7 @@ deploy.sh / restart.sh / run.sh           deploy, restart, foreground run
 
 It uses the `lantz.app-conventions` plugin from `../build-logic`: Java 27, Spotless, PMD, and the
 JaCoCo LINE and BRANCH gate at 95%.
+
+## Licence
+
+This project is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).

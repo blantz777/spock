@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Dictation (spock#13): the microphone at 16 kHz, streamed to Spock's /api/stt socket, which
 // relays it to Apple's on-device recognizer (stt-serve) on defiant; the words come back as
 // partials (the phrase so far) and finals (a finished phrase). Nothing here sends a prompt.

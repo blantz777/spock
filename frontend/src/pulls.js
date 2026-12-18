@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 /** git-agent's pull requests: the list Spock shows and the requests that act on one. */
 
 import { api } from './paths.js';

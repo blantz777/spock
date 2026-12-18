@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 import React from 'react';
 import { S } from '../styles.js';
 import { PRESETS, REASONING_EFFORTS } from '../providers.js';

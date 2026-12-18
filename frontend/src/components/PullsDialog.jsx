@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 import React, { useEffect, useState } from 'react';
 import { S } from '../styles.js';
 import { repoJson } from '../chatApi.js';

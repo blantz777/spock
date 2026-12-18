@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Speaking an answer aloud through the cluster router's /v1/audio/speech (cluster-build#19): the
 // Markdown becomes plain sentences, sent a few at a time so the first one plays while the rest are
 // made; the first piece is short and each after it longer, so the audio starts soon. A prompt that asks for a spoken answer has it read as it streams in (spock#14).

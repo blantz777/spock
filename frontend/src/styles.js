@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 /** Inline styles shared by the app and its components. */
 export const S = {
   shell: {
