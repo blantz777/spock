@@ -68,6 +68,9 @@ class ConfigControllerTest {
     blank.addHeader("X-Forwarded-Prefix", " ");
     assertThat(new ConfigController("http://router:8080", "", null).config(blank))
         .containsEntry("routerUrl", "http://router:8080");
+    // A blank prefix is no prefix, even where a proxied path is set.
+    assertThat(new ConfigController("http://router:8080", "", "/router").config(blank))
+        .containsEntry("routerUrl", "http://router:8080");
   }
 
   @Test

@@ -45,6 +45,10 @@ class ImagePolicyFilterTest {
     assertThat(ImagePolicyFilter.origin("/router")).isEmpty();
     assertThat(ImagePolicyFilter.origin("mailto:someone")).isEmpty();
     assertThat(ImagePolicyFilter.origin("http://bad host/")).isEmpty();
+    // A host without a scheme is no origin; port 0 is still a port; blank is nothing.
+    assertThat(ImagePolicyFilter.origin("//host/path")).isEmpty();
+    assertThat(ImagePolicyFilter.origin("http://h:0")).isEqualTo("http://h:0");
+    assertThat(ImagePolicyFilter.origin("   ")).isEmpty();
   }
 
   @Test

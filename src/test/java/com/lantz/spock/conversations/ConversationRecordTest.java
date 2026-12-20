@@ -17,6 +17,7 @@ package com.lantz.spock.conversations;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,6 +28,20 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("Conversation records")
 class ConversationRecordTest {
+
+  @Test
+  @DisplayName("keepingSummaryOf keeps its own summary when the stored one has none")
+  void keepingSummaryOfOwnSummary() {
+    final ConversationRecord own =
+        new ConversationRecord("c1", "t", null, 1L).withSummary("mine", 3);
+    final ConversationRecord stored = new ConversationRecord("c1", "t", null, 1L);
+    final ConversationRecord withSummary = stored.withSummary("theirs", 5);
+    assertAll(
+        () -> assertSame(own, own.keepingSummaryOf(null)),
+        () -> assertSame(own, own.keepingSummaryOf(stored)),
+        () -> assertEquals("theirs", own.keepingSummaryOf(withSummary).summary()),
+        () -> assertEquals(5, own.keepingSummaryOf(withSummary).summaryMessages()));
+  }
 
   @Test
   @DisplayName("ConversationRecord defaults null messages to an empty list")

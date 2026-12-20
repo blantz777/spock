@@ -460,6 +460,9 @@ class ConversationStoreTest {
       assertAll(
           () -> assertSame(store, store.forUser(null)),
           () -> assertSame(store, store.forUser("  ")),
+          () -> assertSame(owned, owned.forUser("")),
+          () -> assertSame(owned, owned.forUser("  ")),
+          () -> assertSame(owned, owned.forUser(null)),
           () -> assertSame(owned, owned.forUser("brian")),
           () -> assertSame(owned, owned.forUser(" brian ")),
           () -> assertNotSame(owned, owned.forUser("Brian")),
