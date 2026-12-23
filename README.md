@@ -139,7 +139,7 @@ cd ~/git/ai/cluster-build && ./gradlew :spock:bootJar  # jar with the page in it
 ~/git/ai/spock/run.sh                                # foreground; logs in ./logs/spock.log
 ```
 
-On defiant, Spock runs as the launchd system daemon `deploy/com.lantz.spock.plist`. It runs as
+On defiant, Spock runs as the launchd system daemon `deploy/net.blantz.spock.plist`. It runs as
 brian, and the install steps are in the plist's header. `deploy.sh` does four things:
 
 1. checks the code;
@@ -203,11 +203,11 @@ src/main/java/net/blantz/spock/
     ├── DictationConfig.java              the /api/stt WebSocket and its health check
     └── DictationRelay.java               relays the microphone's audio to stt-serve
 frontend/                                 React 18 + Vite app (see frontend/README.md)
-deploy/com.lantz.spock.plist              launchd system daemon
+deploy/net.blantz.spock.plist              launchd system daemon
 deploy.sh / restart.sh / run.sh           deploy, restart, foreground run
 ```
 
-It uses the `lantz.app-conventions` plugin from `../build-logic`: Java 27, Spotless, PMD, and the
+It uses the `net.blantz.app-conventions` plugin from `../build-logic`: Java 27, Spotless, PMD, and the
 JaCoCo LINE and BRANCH gate at 95%.
 
 ## Licence

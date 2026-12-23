@@ -21,7 +21,7 @@ npm test             # Vitest, 95% line + branch gate (Gradle's npmTest, part of
 `npm run build` writes the bundle to `../build/frontend/static`, which the Spring Boot jar serves
 at `/`. Build and check the whole service through the composite build:
 `cd ~/git/ai/cluster-build && ./check-all.sh spock`. On defiant it runs as the launchd system daemon
-`deploy/com.lantz.spock.plist`; `~/git/ai/spock/deploy.sh` builds and installs it and `restart.sh`
+`deploy/net.blantz.spock.plist`; `~/git/ai/spock/deploy.sh` builds and installs it and `restart.sh`
 restarts it.
 
 ## Configuring a provider

@@ -1,8 +1,8 @@
 plugins {
     id 'org.springframework.boot' version '4.2.0'    // Jackson 2 kept for our code (spring-boot-jackson2)
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'lantz.app-conventions'    // Java 27, Spotless, PMD, JaCoCo 95% gate (../build-logic)
-    id 'lantz.frontend-conventions'  // frontend/ built with a pinned, downloaded Node (../build-logic)
+    id 'net.blantz.app-conventions'    // Java 27, Spotless, PMD, JaCoCo 95% gate (../build-logic)
+    id 'net.blantz.frontend-conventions'  // frontend/ built with a pinned, downloaded Node (../build-logic)
 }
 
 group   = 'net.blantz'
@@ -43,7 +43,7 @@ appConventions {
 }
 
 // ── React frontend (frontend/) ────────────────────────────────────────────────
-// Built by lantz.frontend-conventions (build-logic): npm with a pinned, downloaded Node into
+// Built by net.blantz.frontend-conventions (build-logic): npm with a pinned, downloaded Node into
 // build/frontend/static, served at "/"; -PskipFrontend skips it.
 
 bootJar { enabled = true }

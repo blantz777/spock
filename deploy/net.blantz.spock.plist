@@ -8,16 +8,16 @@
 
   Install (once):
     mkdir -p ~/ai-env/spock && ~/git/ai/spock/deploy.sh    (or copy the jar + run.sh there by hand)
-    sudo cp ~/git/ai/spock/deploy/com.lantz.spock.plist /Library/LaunchDaemons/
-    sudo chown root:wheel /Library/LaunchDaemons/com.lantz.spock.plist
-    sudo chmod 644 /Library/LaunchDaemons/com.lantz.spock.plist
-    sudo launchctl bootstrap system /Library/LaunchDaemons/com.lantz.spock.plist
-  Restart: ~/git/ai/spock/restart.sh   Stop / uninstall: sudo launchctl bootout system/com.lantz.spock
+    sudo cp ~/git/ai/spock/deploy/net.blantz.spock.plist /Library/LaunchDaemons/
+    sudo chown root:wheel /Library/LaunchDaemons/net.blantz.spock.plist
+    sudo chmod 644 /Library/LaunchDaemons/net.blantz.spock.plist
+    sudo launchctl bootstrap system /Library/LaunchDaemons/net.blantz.spock.plist
+  Restart: ~/git/ai/spock/restart.sh   Stop / uninstall: sudo launchctl bootout system/net.blantz.spock
 -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.spock</string>
+  <string>net.blantz.spock</string>
 
   <key>UserName</key>
   <string>brian</string>

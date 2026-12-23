@@ -279,7 +279,7 @@ that window is long enough to restart the router. Don't pause git-agent with `ki
 the router waits up to git-agent's one-hour timeout for an answer, on its startup thread.
 
 ```bash
-gapid() { launchctl print system/com.lantz.git-agent | awk '/^\tpid =/{print $3}'; }
+gapid() { launchctl print system/net.blantz.git-agent | awk '/^\tpid =/{print $3}'; }
 P1=$(gapid); kill -TERM "$P1"
 until P2=$(gapid); [ -n "$P2" ] && [ "$P2" != "$P1" ]; do sleep 0.25; done
 sleep 1; kill -TERM "$P2"
