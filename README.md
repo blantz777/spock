@@ -176,7 +176,7 @@ canonical copy is `~/git/ai/cluster-build/config/cluster.properties`.
 ## Source layout
 
 ```
-src/main/java/com/lantz/spock/
+src/main/java/net/blantz/spock/
 ├── SpockApplication.java                 Spring Boot entry
 ├── ConfigController.java                 GET /api/config (the router's address; its path on the
 │                                         page's own site behind a reverse proxy)

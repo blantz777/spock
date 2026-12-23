@@ -97,7 +97,7 @@ end that nothing is left (see [Cleaning up](#cleaning-up)).
 1. Click **No project** in the header. The menu lists the repos git-agent knows.
 2. Pick `spock`, branch `master`, then **Use project**. The header now shows `spock:master`.
 3. Click **Repo file** in the composer, filter by `ConfigController`, and pick
-   `src/main/java/com/lantz/spock/ConfigController.java`. It attaches as a chip.
+   `src/main/java/net/blantz/spock/ConfigController.java`. It attaches as a chip.
 4. Click the eye icon on the file's chip. A read-only viewer opens, showing:
    - the file's full path;
    - its size, line count and short blob id (for example `25234c6c`), then `read-only`;
