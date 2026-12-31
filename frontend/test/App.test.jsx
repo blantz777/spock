@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import hljs from 'highlight.js';
 import App from '../src/App.jsx';
 import { PRESETS } from '../src/providers.js';
@@ -1901,6 +1901,33 @@ describe('dictation (spock#13)', () => {
   };
   afterEach(() => {
     Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
+  });
+
+  it('hides the microphone when the server says dictation is off', async () => {
+    allowMic();
+    installFetch({
+      '/api/stt/health': jsonRes({ enabled: false, up: false }, { ok: false, status: 503 }),
+      '/api/conversations': () => Promise.reject(new Error('down')),
+    });
+    await renderApp({ dictation: fakeDictation() });
+    expect(screen.queryByLabelText('Dictate')).toBeNull();
+  });
+
+  it('keeps the microphone when the server says dictation is on, or does not answer', async () => {
+    allowMic();
+    installFetch({
+      '/api/stt/health': jsonRes({ enabled: true, up: true }),
+      '/api/conversations': () => Promise.reject(new Error('down')),
+    });
+    await renderApp({ dictation: fakeDictation() });
+    expect(screen.getByLabelText('Dictate')).toBeInTheDocument();
+    installFetch({
+      '/api/stt/health': () => Promise.reject(new Error('down')),
+      '/api/conversations': () => Promise.reject(new Error('down')),
+    });
+    cleanup();
+    await renderApp({ dictation: fakeDictation() });
+    expect(screen.getByLabelText('Dictate')).toBeInTheDocument();
   });
 
   it('puts finished phrases into the prompt at the caret and shows the one being heard', async () => {

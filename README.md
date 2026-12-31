@@ -64,6 +64,10 @@ What the proxy has to do (Apache directives in brackets):
 
 The microphone needs HTTPS, which the proxy provides. On the LAN Spock is used directly, as before.
 
+**Dictation off.** With `spock.stt.url` blank (the container on `mini2` runs that way, since stt-serve
+listens on defiant's loopback only: ai/spock#21 has what turning it on takes), `/api/stt/health`
+answers `enabled: false` and the page hides the 🎤 button.
+
 **The dictation socket's own guard (spock#19).** The socket is the one path the proxy's sign-in
 doesn't cover, so Spock checks it:
 

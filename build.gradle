@@ -40,6 +40,8 @@ dependencies {
 
 appConventions {
     coverageExcludes = ['**/SpockApplication.class']
+    // The image's heap ceiling (cluster-build#56): a chat store and a relay, no more.
+    containerJvmFlags = ['-Xmx384m', '-XX:+ExitOnOutOfMemoryError']
 }
 
 // ── React frontend (frontend/) ────────────────────────────────────────────────

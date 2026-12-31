@@ -120,6 +120,8 @@ export default class App extends React.Component {
     speakingKey: null,
     // Dictation (spock#13): listening, the phrase being heard (shown grey, not yet in the prompt),
     // and why it stopped or couldn't start.
+    // False when the server says dictation is off (spock.stt.url blank): the 🎤 button is hidden.
+    dictationEnabled: true,
     dictating: false,
     dictationPartial: "",
     dictationNotice: "",
@@ -146,6 +148,19 @@ export default class App extends React.Component {
   // The router's address comes from the Spock service (/api/config, from cluster.properties), so
   // the cluster presets follow the cluster file. With no saved settings yet, start on the cluster
   // router with model "auto" rather than on a cloud provider that needs a key.
+  // Whether the server offers dictation at all (/api/stt/health: "enabled" is false when
+  // spock.stt.url is blank). Anything else, even no answer, leaves the button where it was.
+  loadDictationStatus() {
+    return fetch(api("api/stt/health"))
+      .then((res) => res.json())
+      .then((body) => {
+        if (body && body.enabled === false) this.setState({ dictationEnabled: false });
+      })
+      .catch(() => {
+        /* no answer: keep the button */
+      });
+  }
+
   loadClusterConfig() {
     return fetch(api("api/config"))
       .then((res) => (res.ok ? res.json() : null))
@@ -179,6 +194,7 @@ export default class App extends React.Component {
       }));
     }
     this.loadClusterConfig();
+    this.loadDictationStatus();
     if (readString(STORAGE_KEYS.sidebarCollapsed) === "true") {
       this.setState({ sidebarCollapsed: true });
     }

@@ -174,6 +174,7 @@ export default function Composer({ app }) {
             style={S.textarea}
           />
 
+          {app.state.dictationEnabled !== false && (
           <button
             className="sp-attach"
             aria-label={app.state.dictating ? "Stop dictation" : "Dictate"}
@@ -199,6 +200,7 @@ export default function Composer({ app }) {
           >
             🎤
           </button>
+          )}
 
           {streaming ? (
             <button
