@@ -57,7 +57,7 @@ What the proxy has to do (Apache directives in brackets):
 
 | For | The proxy must |
 |---|---|
-| `/spock/` | pass it on to `http://<defiant>:8083/` with WebSocket upgrade (`ProxyPass … upgrade=websocket`), set `X-Forwarded-Prefix: /spock` and `X-Forwarded-Proto: https`, and set `X-Remote-User` from the signed-in name (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`) |
+| `/spock/` | pass it on to `http://<mini2>:8083/` (`10.0.1.253`) with WebSocket upgrade (`ProxyPass … upgrade=websocket`), set `X-Forwarded-Prefix: /spock` and `X-Forwarded-Proto: https`, and set `X-Remote-User` from the signed-in name (`RequestHeader set X-Remote-User expr=%{REMOTE_USER}`) |
 | `/spock/api/stt` | let exactly this path through without the sign-in (`<Location /spock/api/stt>` with `Require all granted`): browsers don't send Basic auth on a WebSocket. Spock guards it itself (below). Don't drop `Origin` on it; name the site in `spock.stt.allowed-origins` instead |
 | `/router/v1/` | drop `Origin` (`RequestHeader unset Origin`): the router answers 403 to an origin it doesn't know |
 | `/router/v1/` | pass it on to the router's `/v1/`, behind the same sign-in |
@@ -143,14 +143,15 @@ cd ~/git/ai/cluster-build && ./gradlew :spock:bootJar  # jar with the page in it
 ~/git/ai/spock/run.sh                                # foreground; logs in ./logs/spock.log
 ```
 
-On defiant, Spock runs as the launchd system daemon `deploy/net.blantz.spock.plist`. It runs as
-brian, and the install steps are in the plist's header. `deploy.sh` does four things:
-
-1. checks the code;
-2. builds the jar;
-3. copies the jar and `run.sh` to `~/ai-env/spock`;
-4. calls `restart.sh`, which uses `cluster-build/ops/restart-service.sh` and waits for
-   `http://localhost:8083/actuator/health`.
+Spock is a container on `mini2` since 2026-12-31 (cluster-build#56, phase 9):
+`cluster-build/ops/container-deploy.sh spock` checks, builds the image if it isn't in the registry
+(CI pushes `synology.blantz.net:3443/ai/spock:<commit>` after a green push), starts it on `mini2`
+and runs the smoke test (health, the page, `/api/repos` through the router and git-agent);
+`--rollback` and `--list` go back and show the tags. The stack is
+`cluster-build/ops/containers/mini2/spock/compose.yml`; the conversations are in
+`/srv/ai/spock/conversations` on `mini2` (pulled to defiant nightly). It reaches the router at
+`cluster.router.url` over the LAN. Dictation is off there (ai/spock#21); `deploy.sh`, `restart.sh`
+and the launchd plist are gone.
 
 For frontend development, run `cd frontend && npm run dev`. That starts Vite on port 5173 and
 proxies `/api` to `localhost:8083`. `npm test` runs Vitest with a 95% line and branch gate; Gradle
@@ -207,8 +208,7 @@ src/main/java/net/blantz/spock/
     ├── DictationConfig.java              the /api/stt WebSocket and its health check
     └── DictationRelay.java               relays the microphone's audio to stt-serve
 frontend/                                 React 18 + Vite app (see frontend/README.md)
-deploy/net.blantz.spock.plist              launchd system daemon
-deploy.sh / restart.sh / run.sh           deploy, restart, foreground run
+run.sh                                    foreground run (deploys use cluster-build/ops/container-deploy.sh)
 ```
 
 It uses the `net.blantz.app-conventions` plugin from `../build-logic`: Java 27, Spotless, PMD, and the
