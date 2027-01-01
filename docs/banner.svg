@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2027 Brian Lantz -->
+<!-- Drawn by cluster-build/ops/banner/banner.py from banners.json (spock): change it there. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="t d">
+<title id="t">Spock</title>
+<desc id="d">Spock: chat, attachments, side-by-side diffs, projects, apply to branch, dictation</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/></pattern>
+</defs>
+<rect width="1280" height="360" rx="20" fill="url(#bg)"/>
+<rect width="1280" height="360" rx="20" fill="url(#grid)"/>
+<rect x="64" y="70" width="6" height="150" rx="3" fill="#38bdf8"/>
+<g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="92" y="96" font-size="18" font-weight="600" letter-spacing="3" fill="#38bdf8">PRIVATE AI CLUSTER</text>
+<text x="92" y="160" font-size="58" font-weight="700" fill="#f8fafc">Spock</text>
+<text x="92" y="204" font-size="23" fill="#cbd5e1">A chat app for the cluster, with</text>
+<text x="92" y="236" font-size="23" fill="#cbd5e1">code, diffs and pull requests.</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e2e8f0">
+<rect x="680" y="91" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="116" r="5" fill="#38bdf8"/><text x="722" y="122">chat</text>
+<rect x="956" y="91" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="116" r="5" fill="#38bdf8"/><text x="998" y="122">attachments</text>
+<rect x="680" y="155" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="180" r="5" fill="#38bdf8"/><text x="722" y="186">side-by-side diffs</text>
+<rect x="956" y="155" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="180" r="5" fill="#38bdf8"/><text x="998" y="186">projects</text>
+<rect x="680" y="219" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="244" r="5" fill="#38bdf8"/><text x="722" y="250">apply to branch</text>
+<rect x="956" y="219" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="244" r="5" fill="#38bdf8"/><text x="998" y="250">dictation</text>
+</g>
+</svg>
